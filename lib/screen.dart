@@ -12,7 +12,7 @@ class VideoSurface extends StatefulWidget {
   final String title, episode, error;
   final bool fullscreen, expand, loading;
   final VoidCallback toggleFull, retry, options;
-  final VoidCallback? previous, next, cast;
+  final VoidCallback? previous, next, cast, onPip;
   const VideoSurface(
       {super.key,
       required this.controller,
@@ -27,6 +27,7 @@ class VideoSurface extends StatefulWidget {
       required this.options,
       required this.previous,
       required this.next,
+      this.onPip,
       this.cast});
   @override
   State<VideoSurface> createState() => _VideoSurfaceState();
@@ -34,6 +35,7 @@ class VideoSurface extends StatefulWidget {
 
 class _VideoSurfaceState extends State<VideoSurface> {
   bool visible = true, locked = false;
+  bool wasPip = false;
   Timer? hide;
   double? target;
   @override
@@ -45,9 +47,12 @@ class _VideoSurfaceState extends State<VideoSurface> {
   @override
   void didUpdateWidget(VideoSurface old) {
     super.didUpdateWidget(old);
-    if (widget.controller != old.controller ||
+    final pip = widget.controller?.pip == true;
+    if (wasPip != pip ||
+        widget.controller != old.controller ||
         old.fullscreen != widget.fullscreen ||
         widget.error.isNotEmpty && old.error.isEmpty) {
+      wasPip = pip;
       locked = false;
       target = null;
       reveal();
@@ -129,53 +134,7 @@ class _VideoSurfaceState extends State<VideoSurface> {
                         .58,
                         1
                       ])))),
-                if (controls && !locked)
-                  Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      child: Row(children: [
-                        IconButton(
-                            tooltip: '返回',
-                            onPressed: widget.fullscreen
-                                ? widget.toggleFull
-                                : () => Navigator.maybePop(context),
-                            icon:
-                                const Icon(Icons.arrow_back_ios_new, size: 19)),
-                        Expanded(
-                            child: Row(children: [
-                          Flexible(
-                              child: Text(widget.title,
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600))),
-                          if (widget.episode.isNotEmpty)
-                            ConstrainedBox(
-                                constraints: BoxConstraints(
-                                    maxWidth: bounds.maxWidth * .25),
-                                child: Text(' · ${widget.episode}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 13)))
-                        ])),
-                        if (Platform.isIOS && c != null)
-                          const SizedBox.square(
-                              dimension: 44,
-                              child: UiKitView(viewType: 'fftv/airplay'))
-                        else if (widget.cast != null)
-                          IconButton(
-                              onPressed: widget.cast,
-                              icon: const Icon(Icons.cast),
-                              tooltip: '投屏'),
-                        IconButton(
-                            onPressed: widget.options,
-                            icon: const Icon(Icons.more_horiz),
-                            tooltip: '播放设置')
-                      ])),
+                if (controls && !locked) videoHeader(c, bounds),
                 if (widget.fullscreen &&
                     controls &&
                     c != null &&
@@ -205,6 +164,54 @@ class _VideoSurfaceState extends State<VideoSurface> {
               ]);
             })));
   }
+
+  Widget videoHeader(NativePlayer? c, BoxConstraints bounds) => Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      child: Row(children: [
+        IconButton(
+            tooltip: '返回',
+            onPressed: widget.fullscreen
+                ? widget.toggleFull
+                : () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_ios_new, size: 19)),
+        Expanded(
+            child: Row(children: [
+          Flexible(
+              child: Text(widget.title,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600))),
+          if (widget.episode.isNotEmpty)
+            ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: bounds.maxWidth * .25),
+                child: Text(' · ${widget.episode}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13)))
+        ])),
+        if (Platform.isIOS && c != null)
+          const SizedBox.square(
+              dimension: 44, child: UiKitView(viewType: 'fftv/airplay'))
+        else if (widget.cast != null)
+          IconButton(
+              onPressed: widget.cast,
+              icon: const Icon(Icons.cast),
+              tooltip: '投屏'),
+        if (c != null)
+          IconButton(
+              onPressed: widget.onPip,
+              icon: const Icon(Icons.picture_in_picture_alt_outlined),
+              tooltip: '画中画'),
+        IconButton(
+            onPressed: widget.options,
+            icon: const Icon(Icons.more_horiz),
+            tooltip: '播放设置')
+      ]));
 
   Widget gestureLayer(NativePlayer c, BoxConstraints bounds) => GestureDetector(
       onHorizontalDragUpdate: widget.fullscreen
@@ -255,7 +262,11 @@ class _VideoSurfaceState extends State<VideoSurface> {
         reveal();
       });
 
-  static final _videoTheme = fftvTheme(true);
+  static final _videoTheme = fftvTheme(true).copyWith(
+      iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white54)));
 
   KeyEventResult remote(FocusNode node, KeyEvent event) {
     final c = widget.controller;

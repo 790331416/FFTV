@@ -25,6 +25,8 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   Library get lib => q.lib;
   late Film film;
   NativePlayer? controller;
+  // 切换横屏和小窗时保留原生视频视图，暂停状态下换 TextureView 会丢失最后一帧。
+  final videoKey = GlobalKey();
   Timer? sleep;
   bool fullscreen = tvMode,
       offline = false,
@@ -47,6 +49,9 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (Platform.isAndroid) {
+      NativePlayer.channel.setMethodCallHandler(onPipCommand);
+    }
     final seed = widget.initial;
     final saved = lib.programs[seed.key];
     film = saved != null ? Film.read(saved) : seed;
@@ -173,6 +178,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         }
         controller = next;
         next.addListener(tick);
+        if (Platform.isAndroid && next.pip) pictureInPicture(updateOnly: true);
         setState(() {
           loading = false;
           offline = cached;
@@ -253,23 +259,47 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive) save();
   }
 
+  Future<void> onPipCommand(MethodCall call) async {
+    if (call.method != 'pipEpisode' || call.arguments['id'] != controller?.id) {
+      return;
+    }
+    final to = index + (call.arguments['step'] as int);
+    if (to >= 0 && to < episodes.length) await open(line, to);
+  }
+
+  void pictureInPicture({bool updateOnly = false}) {
+    controller?.action(context, updateOnly ? 'pipUpdate' : 'pip',
+        args: {'previous': index > 0, 'next': index + 1 < episodes.length});
+  }
+
   void full() {
     setState(() => fullscreen = !fullscreen);
+    applyVideoLayout(fullscreen);
+  }
+
+  void applyVideoLayout(bool expanded) {
+    if (!tvMode) {
+      SystemChrome.setPreferredOrientations(expanded
+          ? const [
+              DeviceOrientation.landscapeLeft,
+              DeviceOrientation.landscapeRight
+            ]
+          : const []);
+    }
     SystemChrome.setEnabledSystemUIMode(
-        fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+        expanded ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (Platform.isAndroid) NativePlayer.channel.setMethodCallHandler(null);
     epoch++;
     sleep?.cancel();
     save();
     controller?.removeListener(tick);
     controller?.close();
-    if (fullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
+    if (fullscreen) applyVideoLayout(false);
     super.dispose();
   }
 
@@ -319,7 +349,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
                             avatar: const Icon(Icons.picture_in_picture_alt),
                             onPressed: () {
                               Navigator.pop(ctx);
-                              active.action(context, 'pip');
+                              pictureInPicture();
                             }),
                       ]),
                     ],
@@ -404,6 +434,8 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     final landscape = size.aspectRatio > 1.18;
     final wide = size.width >= 760 && size.height >= 500;
     final screen = VideoSurface(
+        key: videoKey,
+        onPip: pictureInPicture,
         controller: controller,
         title: film.title,
         episode:
@@ -540,6 +572,9 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
                 if (controller case final active?)
                   tool(Icons.subtitles_outlined, '字幕',
                       () => active.selectTrack(context)),
+                if (controller != null)
+                  tool(Icons.picture_in_picture_alt_outlined, '画中画',
+                      pictureInPicture),
                 tool(Icons.tune, '设置', options),
               ]),
               const Divider(height: 24),

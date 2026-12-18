@@ -3,6 +3,7 @@ import 'catalog.dart';
 import 'common.dart';
 import 'library.dart';
 import 'offline.dart';
+import 'episode_groups.dart';
 
 class EpisodeGrid extends StatefulWidget {
   final Film film;
@@ -10,8 +11,10 @@ class EpisodeGrid extends StatefulWidget {
   final Downloads queue;
   final ValueChanged<int> choose;
   final Set<int>? selected;
+  final void Function(List<int>, bool)? onGroup;
+  final EpisodeGroups? groups;
   const EpisodeGrid(this.film, this.line, this.current, this.queue, this.choose,
-      {this.selected, super.key});
+      {this.selected, this.onGroup, this.groups, super.key});
   @override
   State<EpisodeGrid> createState() => _EpisodeGridState();
 }
@@ -21,23 +24,37 @@ class _EpisodeGridState extends State<EpisodeGrid> {
   bool reverse = false;
   int page = 0;
   int get count => widget.film.lines[widget.line].length;
-  int get pages => (count + 39) ~/ 40;
+  late EpisodeGroups groups;
+  int get pages => groups.pages.length;
+  void loadGroups() {
+    groups = widget.groups ?? EpisodeGroups(widget.film.lines[widget.line]);
+    focus();
+  }
+
   @override
   void initState() {
     super.initState();
-    focus();
+    loadGroups();
   }
 
   @override
   void didUpdateWidget(EpisodeGrid old) {
     super.didUpdateWidget(old);
-    if (old.current != widget.current ||
-        old.line != widget.line ||
-        page >= pages) focus();
+    if (old.film != widget.film || old.line != widget.line) {
+      loadGroups();
+    } else if (old.current != widget.current) {
+      focus();
+    }
   }
 
   void focus() {
-    page = (widget.current ~/ 40).clamp(0, pages - 1);
+    page = groups.pages
+        .indexWhere((g) => g.contains(widget.current))
+        .clamp(0, pages - 1);
+    centerTab();
+  }
+
+  void centerTab() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !tabs.hasClients) return;
       final p = reverse ? pages - 1 - page : page;
@@ -54,7 +71,7 @@ class _EpisodeGridState extends State<EpisodeGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final start = 40 * page, end = (start + 40).clamp(0, count);
+    final indices = groups.pages[page];
     final selected = widget.selected;
     final colors = Theme.of(context).colorScheme;
     return Column(children: [
@@ -74,12 +91,12 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                       child: ChoiceChip(
                           showCheckmark: false,
                           labelPadding: EdgeInsets.zero,
-                          label: FittedBox(
-                              child: Text(
-                                  '${n * 40 + 1}–${((n + 1) * 40).clamp(0, count)}')),
+                          label: FittedBox(child: Text(groups.labels[n])),
                           selected: page == n,
                           onSelected: (_) => setState(() => page = n)));
                 })),
+      if (widget.onGroup != null && selected != null)
+        groupAction(indices, selected),
       const SizedBox(height: 8),
       ListenableBuilder(
           listenable: widget.queue,
@@ -90,14 +107,14 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: EdgeInsets.zero,
-                    itemCount: end - start,
+                    itemCount: indices.length,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
                         mainAxisExtent: tvMode ? 58 : 48,
                         mainAxisSpacing: 7,
                         crossAxisSpacing: 7),
                     itemBuilder: (_, p) {
-                      final i = reverse ? end - 1 - p : start + p;
+                      final i = indices[reverse ? indices.length - 1 - p : p];
                       final name = episodeName(widget.film, widget.line, i,
                           compact: true);
                       final active =
@@ -153,6 +170,26 @@ class _EpisodeGridState extends State<EpisodeGrid> {
     ]);
   }
 
+  Widget groupAction(List<int> indices, Set<int> selected) {
+    final eligible = indices
+        .where((i) =>
+            widget.film.lines[widget.line][i].url.isNotEmpty &&
+            widget.queue.lookup(widget.film, widget.line, i)?.done != true)
+        .toList();
+    final all = eligible.every(selected.contains);
+    return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+            onPressed:
+                eligible.isEmpty ? null : () => widget.onGroup!(eligible, !all),
+            icon: Icon(all ? Icons.check_box : Icons.select_all),
+            label: Text(eligible.isEmpty
+                ? '本组无可缓存剧集'
+                : all
+                    ? '取消本组选择'
+                    : '选中本组 ${groups.labels[page]}')));
+  }
+
   Widget episodeHeader() => Row(children: [
         Flexible(
             flex: 4,
@@ -174,7 +211,7 @@ class _EpisodeGridState extends State<EpisodeGrid> {
         TextButton.icon(
             onPressed: () => setState(() {
                   reverse = !reverse;
-                  focus();
+                  centerTab();
                 }),
             icon: const Icon(Icons.swap_vert, size: 18),
             label: Text(reverse ? '正序' : '倒序'))
@@ -184,6 +221,7 @@ class _EpisodeGridState extends State<EpisodeGrid> {
 Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
     int line, int current) async {
   final selected = <int>{};
+  final groups = EpisodeGroups(film.lines[line]);
   await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -194,11 +232,8 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
             bool canSelect(int i) =>
                 episodes[i].url.isNotEmpty &&
                 queue.lookup(film, line, i)?.done != true;
-            void selectRange(int from, int to) => update(() {
-                  for (int i = from; i <= to; i++) {
-                    if (canSelect(i)) selected.add(i);
-                  }
-                });
+            void selectIndices(Iterable<int> indices) =>
+                update(() => selected.addAll(indices.where(canSelect)));
             return SafeArea(
                 child: SizedBox(
                     height: MediaQuery.sizeOf(ctx).height * .72,
@@ -213,7 +248,7 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
                                     overflow: TextOverflow.ellipsis)),
                             TextButton(
                                 onPressed: () => selected.isEmpty
-                                    ? selectRange(0, episodes.length - 1)
+                                    ? selectIndices(episodes.asMap().keys)
                                     : update(selected.clear),
                                 child: Text(selected.isEmpty ? '全选' : '清空'))
                           ]),
@@ -226,9 +261,13 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
                                           await showDialog<(int, int)>(
                                               context: ctx,
                                               builder: (_) => EpisodeRange(
-                                                  episodes.length, current));
+                                                  groups.last,
+                                                  groups.numbers[current].clamp(
+                                                          1, groups.last) -
+                                                      1));
                                       if (range != null && ctx.mounted) {
-                                        selectRange(range.$1, range.$2);
+                                        selectIndices(groups.inRange(
+                                            range.$1 + 1, range.$2 + 1));
                                       }
                                     },
                                     icon:
@@ -244,6 +283,14 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
                                       (i) => update(() {
                                             if (!selected.add(i)) {
                                               selected.remove(i);
+                                            }
+                                          }),
+                                      groups: groups,
+                                      onGroup: (group, add) => update(() {
+                                            if (add) {
+                                              selected.addAll(group);
+                                            } else {
+                                              selected.removeAll(group);
                                             }
                                           }),
                                       selected: selected))),

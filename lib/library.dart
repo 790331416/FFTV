@@ -108,7 +108,10 @@ String episodeName(Film f, int line, int i,
       ? f.lines[line][i].name
       : '${i + 1}';
   final match = RegExp(r'^(?:第\s*)?0*(\d+)(?:\s*[集话期])?$').firstMatch(label);
-  if (match == null) return label;
+  if (match == null) {
+    return label.replaceFirstMapped(
+        RegExp(r'^第0+(\d+)集([上中下])$'), (m) => '第${m[1]}集${m[2]}');
+  }
   final number = match[1]!;
   if (compact) return number;
   if (spaced && label.endsWith('集')) return '第 $number 集';

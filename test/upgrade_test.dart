@@ -103,6 +103,37 @@ void main() {
     expect(filterPlaylist('$start$cue#EXT-X-CUE-IN\n$end', base),
         isNot(contains('spot.ts')));
   });
+  testWidgets('paused video notifies when Android PiP changes without seeking',
+      (t) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    bool pip = false;
+    messenger.setMockMethodCallHandler(
+        NativePlayer.channel,
+        (call) async => call.method == 'state'
+            ? {
+                'ready': true,
+                'position': 30000,
+                'duration': 360000,
+                'playing': false,
+                'width': 1280,
+                'height': 720,
+                'pip': pip
+              }
+            : null);
+    final player = _SurfacePlayer();
+    await player.initialize();
+    final events = <bool>[];
+    player.addListener(() => events.add(player.pip));
+    pip = true;
+    await player.status();
+    pip = false;
+    await player.status();
+    expect(events, [true, false]);
+    expect(player.value.isPlaying, isFalse);
+    await player.close();
+    messenger.setMockMethodCallHandler(NativePlayer.channel, null);
+  });
   testWidgets(
       'Android TV remote and center click forward native transport commands',
       (t) async {
@@ -138,12 +169,17 @@ void main() {
                 toggleFull: () {},
                 retry: () {},
                 options: () {},
+                onPip: () => player.call('pip'),
                 previous: null,
                 next: null))));
     await t.pump();
+    await t.tap(find.byTooltip('画中画'));
+    await t.pump();
+    expect(calls.last.method, 'pip');
     await t.tap(find.byTooltip('锁定画面'));
     await t.pump();
     expect(find.byTooltip('暂停'), findsNothing);
+    expect(find.byTooltip('画中画'), findsNothing);
     final n = calls.where((c) => c.method == 'pause').length;
     await t.tapAt(t.getCenter(find.byType(VideoSurface)));
     await t.pump();

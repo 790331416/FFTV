@@ -64,12 +64,13 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
         value = value.copyWith(errorDescription: problem);
         return;
       }
+      final wasPip = pip;
       pip = state['pip'] == true;
       final subtitle =
           external?.at(state['position']) ?? state['subtitle'] ?? '';
       final w = (state['width'] as num).toDouble(),
           h = (state['height'] as num).toDouble();
-      value = VideoPlayerValue(
+      final updated = VideoPlayerValue(
           duration: Duration(milliseconds: state['duration']),
           position: Duration(milliseconds: state['position']),
           size: w > 0 && h > 0 ? Size(w, h) : const Size(16, 9),
@@ -82,6 +83,12 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
               number: 0,
               start: Duration.zero,
               end: Duration.zero));
+      // 暂停时位置不变，ValueNotifier 会忽略相等的播放状态，但窗口仍需切换布局。
+      if (wasPip != pip && updated == value) {
+        notifyListeners();
+      } else {
+        value = updated;
+      }
     } on PlatformException catch (e) {
       if (!closed) {
         value = value.copyWith(errorDescription: e.message ?? '播放失败');

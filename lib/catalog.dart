@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 typedef Json = Map<String, dynamic>;
 const sources = {
@@ -99,33 +100,8 @@ class Film {
   String get title => field('vod_name');
   String get cover =>
       field('vod_pic').replaceFirst('vod.dyttimage.com', 'img.dytt-tupian.com');
-  // 首页横幅与海报共用同一条推荐，避免为同一部影片重复查询。
-  Future<String?>? _coverRequest;
-  Future<String?> alternateCover(List<String> enabled) =>
-      _coverRequest ??= _findCover(enabled);
-
-  Future<String?> _findCover(List<String> enabled) async {
-    for (final name in enabled.take(2)) {
-      final base = sources[name];
-      if (base == null) continue;
-      final url = Uri.parse(base).replace(
-          queryParameters: {'ac': 'videolist', 'wd': title, 'pg': '1'});
-      try {
-        final data = jsonDecode(await fetch(url));
-        if (data is! Map) continue;
-        final rows = data['list'];
-        if (rows is! List) continue;
-        for (final row in rows.whereType<Json>()) {
-          if (cleanId(row['vod_douban_id']) != id) continue;
-          final match = Film(name, row);
-          if (match.title == title && webUrl(match.cover)) return match.cover;
-        }
-      } on Exception {
-        continue;
-      }
-    }
-    return null;
-  }
+  // 同一条推荐的横幅与列表共用已取回的海报，切换推荐批次后随影片释放。
+  Future<Uint8List?>? recommendationImage;
 
   String get note => field('vod_remarks');
   String get type => field('type_name');

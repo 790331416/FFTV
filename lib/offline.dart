@@ -180,17 +180,28 @@ class Downloads extends ChangeNotifier {
   }
 
   Future<void> remove(Iterable<Job> selection) async {
-    for (final j in selection.toList()) {
-      if (active == j) _stop();
-      jobs.remove(j.id);
-      if (Platform.isIOS) {
-        await background.invokeMethod<void>('delete', {'id': j.id});
+    final targets = selection.toList();
+    // 整部移除时先从调度队列移出，避免上一项停止时又启动同一批里的下一项。
+    for (final job in targets) {
+      jobs.remove(job.id);
+    }
+    if (targets.contains(active)) _stop();
+    Object? failure;
+    for (final j in targets) {
+      try {
+        if (Platform.isIOS) {
+          await background.invokeMethod<void>('delete', {'id': j.id});
+        }
+        final d = dir(j);
+        if (await d.exists()) await d.delete(recursive: true);
+      } on Exception catch (e) {
+        jobs[j.id] = j;
+        failure = e;
       }
-      final d = dir(j);
-      if (await d.exists()) await d.delete(recursive: true);
     }
     _save();
     _run();
+    if (failure != null) throw failure;
   }
 
   String status(Job j) {

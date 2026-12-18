@@ -4,11 +4,64 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fftv/catalog.dart';
+import 'package:fftv/cover_image.dart';
 import 'package:fftv/library.dart';
 import 'package:fftv/offline.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('poster rejects an HTML response and accepts a real image', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = HttpClient();
+    final bytes = await File('assets/brand.png').readAsBytes();
+    server.listen((request) {
+      final image = request.uri.path == '/poster';
+      request.response.headers.contentType =
+          image ? ContentType('image', 'png') : ContentType.html;
+      request.response
+          .add(image ? bytes : utf8.encode('<html>empty response</html>'));
+      request.response.close();
+    });
+    try {
+      final origin = Uri.parse('http://127.0.0.1:${server.port}');
+      await expectLater(readPoster(client, origin.resolve('/empty')),
+          throwsA(isA<HttpException>()));
+      expect(await readPoster(client, origin.resolve('/poster')), bytes);
+    } finally {
+      client.close(force: true);
+      await server.close(force: true);
+    }
+  });
+
+  test('removing one episode leaves the other episode and file intact',
+      () async {
+    final root = await Directory.systemTemp.createTemp('fftv-remove-');
+    final q = Downloads(Library(root));
+    final f = Film('测试', {'vod_id': '7', 'vod_name': '测试剧'});
+    final files = <File>[];
+    try {
+      for (int i = 0; i < 2; i++) {
+        final id = cacheId(f, 0, i);
+        final j = Job(f.key, 0, i, id, true)..file = 'local.mp4';
+        q.jobs[id] = j;
+        final d = await q.dir(j).create(recursive: true);
+        files
+            .add(await File('${d.path}/local.mp4').writeAsString('episode $i'));
+      }
+      await q.remove([q.jobs.values.first]);
+      expect(q.jobs.values.single.index, 1);
+      expect(await files.first.exists(), false);
+      expect(await files.last.readAsString(), 'episode 1');
+      while (!q.lib.index.existsSync() && q.lib.saveError == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(q.lib.saveError, isNull);
+    } finally {
+      q.dispose();
+      await root.delete(recursive: true);
+    }
+  });
+
   test('HLS interrupted, retry, reload, serve locally after origin stops',
       () async {
     final root = await Directory.systemTemp.createTemp('fftv-hls-');

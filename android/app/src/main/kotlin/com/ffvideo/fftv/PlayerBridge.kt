@@ -1,12 +1,10 @@
 package com.ffvideo.fftv
 
 import android.app.Activity
-import android.app.PictureInPictureParams
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.provider.MediaStore
-import android.util.Rational
 import android.view.TextureView
 import android.view.View
 import android.view.WindowManager
@@ -33,6 +31,9 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
     private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "com.ffvideo.fftv/player")
     private val players = mutableMapOf<Int, Session>()
     private val original = OriginalLibrary(host.applicationContext)
+    private val controls = PipControls(host) { id, step ->
+        channel.invokeMethod("pipEpisode",mapOf("id" to id,"step" to step))
+    }
 
     init {
         channel.setMethodCallHandler(this)
@@ -70,12 +71,16 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
         try {
             when (call.method) {
                 "create" -> players[id] = Session(host, call, original)
-                "dispose" -> players.remove(id)?.release()
-                "pip" -> {
-                    val size = players.getValue(id).player.videoSize
-                    val ratio = (size.width.toFloat() / size.height.coerceAtLeast(1)).coerceIn(.5f, 2f)
-                    val params = PictureInPictureParams.Builder().setAspectRatio(Rational((ratio*100).toInt(),100)).build()
-                    if(!host.enterPictureInPictureMode(params)) return reply.error("pip","系统未允许画中画",null)
+                "dispose" -> {
+                    controls.unbind(id)
+                    players.remove(id)?.release()
+                }
+                "pip", "pipUpdate" -> {
+                    controls.bind(id,players.getValue(id).player,call.argument<Boolean>("previous")==true,
+                        call.argument<Boolean>("next")==true)
+                    if(call.method == "pip" && !host.isInPictureInPictureMode && !host.enterPictureInPictureMode(controls.params())) {
+                        return reply.error("pip","系统未允许画中画",null)
+                    }
                 }
                 else -> {
                     val s = players[id] ?: return reply.error("gone", "播放已结束", null)
@@ -124,6 +129,7 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
     }
     fun pause() = players.values.forEach { it.player.pause() }
     fun close() {
+        controls.close()
         players.values.forEach { it.release() }
         players.clear()
         channel.setMethodCallHandler(null)

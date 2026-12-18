@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'catalog.dart';
 import 'common.dart';
 import 'library.dart';
 import 'offline.dart';
+import 'download_selection.dart';
+import 'download_actions.dart';
+import 'manage_downloads.dart';
 
 Future<void> changeDownloadNetwork(
     BuildContext context, Downloads q, bool wifi) async {
@@ -196,26 +200,19 @@ class DownloadList extends StatelessWidget {
           groups.putIfAbsent(j.film, () => []).add(j);
         }
         return Scaffold(
-            appBar: AppBar(title: const Text('我的下载'), actions: [
-              TextButton.icon(
-                  onPressed: () => q.pauseAll(!q.paused),
-                  icon: Icon(q.paused ? Icons.play_arrow : Icons.pause),
-                  label: Text(q.paused ? '全部继续' : '全部暂停')),
-              if (groups.isNotEmpty)
-                PopupMenuButton<String>(
-                    tooltip: '下载管理',
-                    itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'clear', child: Text('清空全部下载'))
-                        ],
-                    onSelected: (_) async {
-                      final items = q.jobs.values.toList();
-                      if (await confirm(context, '清空全部下载？',
-                          '将移除 ${groups.length} 部影片的 ${items.length} 个任务和新版缓存文件。旧版缓存仅移除列表记录，保留原文件。',
-                          action: '清空')) {
-                        await q.remove(items);
-                      }
-                    })
-            ]),
+            appBar: AppBar(
+                title:
+                    const FittedBox(fit: BoxFit.scaleDown, child: Text('我的下载')),
+                actions: [
+                  TextButton.icon(
+                      onPressed: () => q.pauseAll(!q.paused),
+                      icon: Icon(q.paused ? Icons.play_arrow : Icons.pause),
+                      label: Text(q.paused ? '全部继续' : '全部暂停')),
+                  if (groups.isNotEmpty)
+                    TextButton(
+                        onPressed: () => push(context, ManageDownloads(q)),
+                        child: const Text('管理')),
+                ]),
             body: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 840),
@@ -247,38 +244,67 @@ class DownloadList extends StatelessWidget {
                             trailing: Text(q.status(j), style: small),
                             onTap: () =>
                                 push(context, DownloadGroup(q, j.film))),
-                      for (final g in groups.values)
-                        Card(
-                            elevation: 0,
-                            color:
-                                Theme.of(context).colorScheme.surfaceContainer,
-                            margin: const EdgeInsets.only(top: 12),
-                            child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                                child: FilmRow(
-                                    q.film(g.first),
-                                    groupStatus(g),
-                                    () => push(context,
-                                        DownloadGroup(q, g.first.film)))))
+                      for (final g in groups.values) downloadCard(context, g)
                     ]))));
       });
+
+  Widget downloadCard(BuildContext context, List<Job> jobs) {
+    final colors = Theme.of(context).colorScheme;
+    final film = q.film(jobs.first);
+    void open({bool manage = false}) =>
+        push(context, DownloadGroup(q, film.key, manage: manage));
+    return Card(
+        margin: const EdgeInsets.only(top: 14),
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        color: colors.surfaceContainer,
+        child: Column(children: [
+          Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 3),
+              child: FilmRow(film, groupStatus(jobs), open)),
+          Divider(
+              height: 1,
+              indent: 14,
+              endIndent: 14,
+              color: colors.outlineVariant),
+          Row(children: [
+            Expanded(
+                child: TextButton.icon(
+                    onPressed: open,
+                    icon: const Icon(Icons.format_list_bulleted_rounded,
+                        size: 19),
+                    label: const Text('查看剧集'))),
+            SizedBox(
+                height: 18,
+                child: VerticalDivider(width: 1, color: colors.outlineVariant)),
+            Expanded(
+                child: TextButton.icon(
+                    onPressed: () => open(manage: true),
+                    style:
+                        TextButton.styleFrom(foregroundColor: colors.onSurface),
+                    icon: const Icon(Icons.checklist_rounded, size: 20),
+                    label: const Text('选集删除')))
+          ])
+        ]));
+  }
 }
 
 class DownloadGroup extends StatefulWidget {
   final Downloads q;
   final String keyName;
-  const DownloadGroup(this.q, this.keyName, {super.key});
+  final bool manage;
+  const DownloadGroup(this.q, this.keyName, {super.key, this.manage = false});
   @override
   State<DownloadGroup> createState() => _DownloadGroupState();
 }
 
 class _DownloadGroupState extends State<DownloadGroup> {
   final selection = <Job>{};
-  bool editing = false;
+  late bool editing = widget.manage;
   int? anchor;
   Set<Job> initial = {};
   final scroll = ScrollController();
+  static const rowHeight = 66.0;
   @override
   void dispose() {
     scroll.dispose();
@@ -299,151 +325,195 @@ class _DownloadGroupState extends State<DownloadGroup> {
               .toList()
             ..sort((a, b) => a.index.compareTo(b.index));
           final film = Film.read(q.lib.programs[widget.keyName]);
-          return Scaffold(
-              appBar: AppBar(title: Text(film.title), actions: [
-                TextButton(
-                    onPressed: () => setState(() {
-                          editing = !editing;
-                          selection.clear();
-                        }),
-                    child: Text(editing ? '完成' : '管理'))
-              ]),
-              bottomNavigationBar: editing ? management(rows) : null,
-              body: rows.isEmpty
-                  ? const Blank('本剧已无下载任务')
-                  : SafeArea(
-                      child: Column(children: [
-                      if (editing)
-                        const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: Text(
-                                tvMode
-                                    ? '用方向键移动，按确认键选择或取消'
-                                    : '上下滑动可连续选中，轻点可单独切换',
-                                style: small)),
-                      Expanded(
-                          child: GestureDetector(
-                              onVerticalDragStart: !editing
-                                  ? null
-                                  : (e) {
-                                      initial = Set.of(selection);
-                                      anchor = ((e.localPosition.dy +
-                                                  scroll.offset) /
-                                              78)
-                                          .floor()
-                                          .clamp(0, rows.length - 1);
-                                      toggle(rows[anchor!]);
-                                    },
-                              onVerticalDragUpdate: !editing
-                                  ? null
-                                  : (e) {
-                                      final start = anchor!;
-                                      final y = e.localPosition.dy;
-                                      if (y < 36 ||
-                                          y >
-                                              scroll.position
-                                                      .viewportDimension -
-                                                  36) {
-                                        scroll.jumpTo((scroll.offset +
-                                                (y < 36 ? -15 : 15))
-                                            .clamp(
-                                                0,
-                                                scroll
-                                                    .position.maxScrollExtent));
-                                      }
-                                      final end = ((y + scroll.offset) / 78)
-                                          .floor()
-                                          .clamp(0, rows.length - 1);
-                                      final range = rows.sublist(
-                                          start < end ? start : end,
-                                          (start > end ? start : end) + 1);
-                                      setState(() {
-                                        selection
-                                          ..clear()
-                                          ..addAll(initial);
-                                        if (initial.contains(rows[start])) {
-                                          selection.removeAll(range);
-                                        } else {
-                                          selection.addAll(range);
-                                        }
-                                      });
-                                    },
-                              child: ListView.builder(
-                                  controller: scroll,
-                                  physics: editing
-                                      ? const NeverScrollableScrollPhysics()
-                                      : null,
-                                  itemExtent: 78,
-                                  itemCount: rows.length,
-                                  itemBuilder: (_, i) =>
-                                      episodeTile(rows[i], film))))
-                    ])));
+          final mixed = rows.any((j) => j.line != rows.first.line);
+          return PopScope(
+              canPop: !editing,
+              onPopInvokedWithResult: (popped, _) {
+                if (!popped && editing) endSelection();
+              },
+              child: Scaffold(
+                  appBar: AppBar(
+                      title: Text(
+                          editing
+                              ? '管理下载'
+                              : MediaQuery.sizeOf(context).height >= 465
+                                  ? '缓存剧集'
+                                  : film.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                      leading: editing
+                          ? IconButton(
+                              tooltip: '退出选择',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: endSelection)
+                          : null,
+                      actions: [
+                        if (rows.isNotEmpty)
+                          TextButton(
+                              onPressed: editing
+                                  ? endSelection
+                                  : () => setState(() => editing = true),
+                              child: Text(editing ? '完成' : '选集删除'))
+                      ]),
+                  bottomNavigationBar: editing && rows.isNotEmpty
+                      ? DownloadActions(
+                          count: selection.length,
+                          total: rows.length,
+                          selectAll: () => setState(() {
+                                if (selection.length == rows.length) {
+                                  selection.clear();
+                                } else {
+                                  selection.addAll(rows);
+                                }
+                              }),
+                          remove: () => removeSelected(rows, film))
+                      : null,
+                  body: rows.isEmpty
+                      ? const Blank('本剧已无下载任务')
+                      : SafeArea(
+                          child: Center(
+                              child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 800),
+                                  child: Column(children: [
+                                    if (MediaQuery.sizeOf(context).height >=
+                                        465)
+                                      SelectionHeader(film, rows, mixed,
+                                          editing: editing),
+                                    Expanded(
+                                        child: episodeList(rows, film, mixed))
+                                  ]))))));
         });
   }
 
-  Widget management(List<Job> rows) {
-    final q = widget.q;
-    return SafeArea(
-        child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(children: [
-              TextButton(
-                  onPressed: () => setState(() {
-                        if (selection.length == rows.length) {
-                          selection.clear();
-                        } else {
-                          selection.addAll(rows);
-                        }
-                      }),
-                  child: Text(selection.length == rows.length ? '取消全选' : '全选')),
-              const Spacer(),
-              FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: Colors.red.shade800,
-                      foregroundColor: Colors.white),
-                  onPressed: selection.isEmpty
-                      ? null
-                      : () async {
-                          if (!await confirm(
-                              context,
-                              selection.length == rows.length
-                                  ? '删除本剧全部 ${rows.length} 集？'
-                                  : '删除 ${selection.length} 集？',
-                              '新版离线文件会删除，旧版缓存只移除列表记录并保留原文件。')) return;
-                          await q.remove(selection);
-                          if (mounted) {
-                            setState(() {
-                              editing = false;
-                              selection.clear();
-                            });
-                          }
-                        },
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text('删除 (${selection.length})'))
-            ])));
+  void endSelection() => setState(() {
+        editing = false;
+        selection.clear();
+      });
+
+  Future<void> removeSelected(List<Job> rows, Film film) async {
+    final chosen = rows.where(selection.contains).toList();
+    if (chosen.isEmpty) return;
+    if (await confirmDownloadRemoval(context, film, chosen, rows.length)) {
+      try {
+        await widget.q.remove(chosen);
+        if (mounted) endSelection();
+      } on Exception {
+        if (!mounted) return;
+        endSelection();
+        message(context, '部分下载未能删除，请检查后重试');
+      }
+    }
   }
 
-  Widget episodeTile(Job j, Film film) {
+  Widget episodeList(List<Job> rows, Film film, bool mixed) {
+    return LayoutBuilder(
+        builder: (_, bounds) => Stack(children: [
+              ListView.builder(
+                  controller: scroll,
+                  itemExtent: rowHeight,
+                  itemCount: rows.length,
+                  itemBuilder: (_, i) => editing
+                      ? SelectableEpisode(
+                          job: rows[i],
+                          queue: widget.q,
+                          film: film,
+                          mixed: mixed,
+                          selected: selection.contains(rows[i]),
+                          onTap: () => toggle(rows[i]))
+                      : episodeTile(rows[i], film, mixed)),
+              if (editing)
+                Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: 0,
+                    width: bounds.maxWidth * .42,
+                    child: ExcludeSemantics(
+                        child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            dragStartBehavior: DragStartBehavior.down,
+                            onTapUp: (e) => toggle(
+                                rows[rowAt(e.localPosition.dy, rows.length)]),
+                            onVerticalDragStart: (e) {
+                              initial = Set.of(selection);
+                              anchor = rowAt(e.localPosition.dy, rows.length);
+                              toggle(rows[anchor!]);
+                            },
+                            onVerticalDragUpdate: (e) =>
+                                extendSelection(rows, e.localPosition.dy))))
+            ]));
+  }
+
+  int rowAt(double y, int count) =>
+      ((y + scroll.offset) / rowHeight).floor().clamp(0, count - 1);
+
+  void extendSelection(List<Job> rows, double y) {
+    final start = anchor!;
+    if (y < 36 || y > scroll.position.viewportDimension - 36) {
+      scroll.jumpTo((scroll.offset + (y < 36 ? -15 : 15))
+          .clamp(0, scroll.position.maxScrollExtent));
+    }
+    final end = rowAt(y, rows.length);
+    final range = rows.getRange(
+        start < end ? start : end, (start > end ? start : end) + 1);
+    setState(() {
+      selection
+        ..clear()
+        ..addAll(initial);
+      if (initial.contains(rows[start])) {
+        selection.removeAll(range);
+      } else {
+        selection.addAll(range);
+      }
+    });
+  }
+
+  Widget episodeTile(Job j, Film film, bool mixed) {
     final q = widget.q;
+    final colors = Theme.of(context).colorScheme;
+    final name = episodeName(film, j.line, j.index);
+    final active = q.active == j && !j.paused && !q.paused;
     return ListTile(
-        selected: selection.contains(j),
-        leading: editing
-            ? Checkbox(
-                value: selection.contains(j), onChanged: (_) => toggle(j))
-            : Icon(j.done ? Icons.play_circle_outline : Icons.downloading,
-                color: Theme.of(context).colorScheme.primary),
-        title: Text(
-            '${episodeName(film, j.line, j.index)}  ·  线路 ${j.line + 1}',
+        dense: true,
+        shape:
+            Border(bottom: BorderSide(color: colors.outlineVariant, width: .7)),
+        leading: Icon(
+            j.done
+                ? Icons.play_circle_fill
+                : active
+                    ? Icons.downloading
+                    : j.error.isNotEmpty
+                        ? Icons.error_outline
+                        : Icons.schedule_rounded,
+            color: j.done || active
+                ? colors.primary
+                : j.error.isNotEmpty
+                    ? colors.error
+                    : colors.onSurfaceVariant),
+        title: Text(mixed ? '$name  ·  线路 ${j.line + 1}' : name,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             maxLines: 1,
             overflow: TextOverflow.ellipsis),
-        subtitle: Text(q.status(j),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                color: j.error.isEmpty
-                    ? Theme.of(context).colorScheme.onSurfaceVariant
-                    : Theme.of(context).colorScheme.error)),
-        trailing: editing || j.done
+        subtitle: active
+            ? Row(children: [
+                Text(q.status(j), style: small.copyWith(color: colors.primary)),
+                const SizedBox(width: 12),
+                Flexible(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 95),
+                        child: LinearProgressIndicator(
+                            value: j.progress,
+                            minHeight: 4,
+                            borderRadius: BorderRadius.circular(4))))
+              ])
+            : Text(q.status(j),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: j.error.isEmpty
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : Theme.of(context).colorScheme.error)),
+        trailing: j.done
             ? null
             : IconButton(
                 tooltip: j.error.isNotEmpty
@@ -461,28 +531,26 @@ class _DownloadGroupState extends State<DownloadGroup> {
               editing = true;
               selection.add(j);
             }),
-        onTap: editing
-            ? () => toggle(j)
-            : j.done
-                ? () => play(context, q, film, line: j.line, index: j.index)
-                : j.error.isNotEmpty
-                    ? () => showDialog<void>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                                title: Text(
-                                    '${episodeName(film, j.line, j.index)}下载失败'),
-                                content: Text(q.status(j)),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('关闭')),
-                                  FilledButton(
-                                      onPressed: () {
-                                        Navigator.pop(ctx);
-                                        q.change(j, false);
-                                      },
-                                      child: const Text('重试'))
-                                ]))
-                    : null);
+        onTap: j.done
+            ? () => play(context, q, film, line: j.line, index: j.index)
+            : j.error.isNotEmpty
+                ? () => showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                            title: Text(
+                                '${episodeName(film, j.line, j.index)}下载失败'),
+                            content: Text(q.status(j)),
+                            actions: [
+                              TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('关闭')),
+                              FilledButton(
+                                  onPressed: () {
+                                    Navigator.pop(ctx);
+                                    q.change(j, false);
+                                  },
+                                  child: const Text('重试'))
+                            ]))
+                : null);
   }
 }
