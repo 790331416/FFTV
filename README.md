@@ -1,20 +1,22 @@
-# FFTV 1.1.0
+# FFTV 1.1.0 · 预发布版
 
-Android 手机、平板与 Android TV 共用 Flutter 业务代码和 Media3 播放器。iPhone 与 iPad 共用一个 Flutter 应用，使用 AVPlayer。Windows 和 macOS 沿用 Qt 6 与 libmpv，源码位于发行仓库的 desktop 目录。
+## 直接下载
 
-## 下载与安装
-
-| 文件 | 平台 | 说明 |
+| 设备 | 安装包 | 安装说明 |
 | --- | --- | --- |
-| FFTV-1.1.0-Android.apk | Android 手机、平板 | Android 10 及以上，包名 com.ffvideo.fftv |
-| FFTV-1.1.0-Android-TV.apk | Android TV、安卓盒子 | Android 10 及以上，包名 com.ffvideo.fftv.tv，支持电视桌面入口和遥控器 |
-| FFTV-1.1.0-iOS-unsigned.ipa | iPhone、iPad | ARM64 无签名构建，安装前需要签名 |
-| FFTV-1.1.0-Windows-x64.exe | Windows x64 | 包含 Qt、播放器和下载依赖的安装程序 |
-| FFTV-1.1.0-macOS-arm64.dmg | Apple Silicon Mac | 使用本地签名，未做开发者签名和公证 |
+| Android 手机、平板 | [下载 APK](https://github.com/790331416/FFTV/releases/download/v1.1.0/FFTV-1.1.0-Android.apk) | Android 10 及以上，支持与原版并存 |
+| Android TV、安卓盒子 | [下载电视版 APK](https://github.com/790331416/FFTV/releases/download/v1.1.0/FFTV-1.1.0-Android-TV.apk) | Android 10 及以上，支持电视桌面和遥控器 |
+| Windows 电脑 | [下载 EXE](https://github.com/790331416/FFTV/releases/download/v1.1.0/FFTV-1.1.0-Windows-x64.exe) | Windows x64，包含播放器和下载依赖 |
+| Mac | [下载 DMG](https://github.com/790331416/FFTV/releases/download/v1.1.0/FFTV-1.1.0-macOS-arm64.dmg) | Apple Silicon，未公证 |
+| iPhone、iPad | [下载未签名 IPA](https://github.com/790331416/FFTV/releases/download/v1.1.0/FFTV-1.1.0-iOS-unsigned.ipa) | ARM64，需签名后才能安装 |
+
+[查看版本详情](https://github.com/790331416/FFTV/releases/tag/v1.1.0) · [下载 SHA-256 校验文件](https://github.com/790331416/FFTV/releases/download/v1.1.0/SHA256SUMS.txt)
 
 Android 云端试用包使用临时调试证书，不能保证与其他构建的签名相同。已有缓存时不要通过卸载应用解决签名不一致。公开试用包与原版 com.ffvideo.app 各自保存数据。
 
 ## 功能
+
+Android 手机、平板与 Android TV 共用 Flutter 业务代码和 Media3 播放器。iPhone 与 iPad 共用一个 Flutter 应用，使用 AVPlayer。Windows 和 macOS 沿用 Qt 6 与 libmpv，源码位于发行仓库的 desktop 目录。
 
 - 按来源和影片 ID 识别节目。历史、收藏、继续观看、按线路选集、每 40 集水平分组，平板横屏左右分栏。
 - 移动版点画面中央播放或暂停，双击两侧快退或快进 10 秒。播放设置提供字幕和音轨选择、截图、系统画中画、倍速、定时暂停、片头片尾和广告过滤。字幕、音轨、截图及投屏受节目和设备支持情况影响。
