@@ -51,65 +51,8 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
     setAttribute(Qt::WA_TranslucentBackground, false);
     
-    // 自定义窗口控制按钮（右上角）
-    QString btnStyle = 
-        "QPushButton { background: transparent; color: #8599b2; font-size: 16px; "
-        "border: none; width: 36px; height: 28px; }"
-        "QPushButton:hover { background: rgba(255,255,255,0.1); color: white; }";
-    QString closeBtnStyle = 
-        "QPushButton { background: transparent; color: #8599b2; font-size: 16px; "
-        "border: none; width: 36px; height: 28px; }"
-        "QPushButton:hover { background: #e81123; color: white; }";
-    
-    m_btnMinimize = new QPushButton("—", this);
-    m_btnMinimize->setStyleSheet(btnStyle);
-    m_btnMinimize->setFixedSize(36, 28);
-    m_btnMinimize->setCursor(Qt::ArrowCursor);
-    connect(m_btnMinimize, &QPushButton::clicked, this, &QMainWindow::showMinimized);
-    
-    m_btnMaximize = new QPushButton("☐", this);
-    m_btnMaximize->setStyleSheet(btnStyle);
-    m_btnMaximize->setFixedSize(36, 28);
-    m_btnMaximize->setCursor(Qt::ArrowCursor);
-    connect(m_btnMaximize, &QPushButton::clicked, this, [this]() {
-        if (isMaximized()) {
-            showNormal();
-            m_btnMaximize->setText("☐");
-        } else {
-            showMaximized();
-            m_btnMaximize->setText("❐");
-        }
-    });
-    
-    m_btnClose = new QPushButton("✕", this);
-    m_btnClose->setStyleSheet(closeBtnStyle);
-    m_btnClose->setFixedSize(36, 28);
-    m_btnClose->setCursor(Qt::ArrowCursor);
-    connect(m_btnClose, &QPushButton::clicked, this, &QMainWindow::close);
-    
-    // 左上角应用图标+名称组合
-    m_appIconLabel = new QLabel(this);  // 用作容器的占位，实际内容由子控件显示
-    m_appIconLabel->setFixedSize(95, 28);
-    m_appIconLabel->setStyleSheet("QLabel { background: transparent; border: none; }");
-    
-    auto* iconLayout = new QHBoxLayout(m_appIconLabel);
-    iconLayout->setContentsMargins(2, 0, 2, 0);
-    iconLayout->setSpacing(4);
-    
-    auto* iconImg = new QLabel(m_appIconLabel);
-    QPixmap iconPix(":/favicon_64.ico");
-    iconImg->setPixmap(iconPix.scaled(20, 20, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    iconImg->setFixedSize(20, 20);
-    iconImg->setStyleSheet("QLabel { background: transparent; border: none; }");
-    
-    auto* iconText = new QLabel("FFTV", m_appIconLabel);
-    iconText->setStyleSheet("QLabel { background: transparent; border: none; color: #00ccff; font-size: 14px; font-weight: bold; }");
-    iconText->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-    
-    iconLayout->addWidget(iconImg);
-    iconLayout->addWidget(iconText);
-    iconLayout->setAlignment(Qt::AlignVCenter);
-    
+    setupWindowControls();
+
     qDebug() << "=== MainWindow 构造函数开始 ===";
     
     // 初始化管理器
@@ -137,6 +80,7 @@ MainWindow::MainWindow(QWidget *parent)
     for (QWidget* control : QList<QWidget*>{m_appIconLabel, m_btnClose, m_btnMaximize, m_btnMinimize})
         connect(m_videoPlayerPage, &VideoPlayerPage::pipControlsVisible, control, &QWidget::setVisible);
     setupDownloads();
+    setupDiscovery();
     m_videoDetailDialog = nullptr;
     
     // 隐藏新页面
@@ -386,7 +330,7 @@ void MainWindow::renderVideoGrid(const QList<models::VideoItem>& videos)
     }
     
     // 计算列数（根据窗口宽度）
-    int columns = 6;  // 默认6列
+    const int columns = qBound(1, ui->videoScrollArea->viewport()->width() / 175, 8);
     int row = 0, col = 0;
     
     // 添加视频卡片
@@ -408,12 +352,12 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
     auto card = new QWidget();
     card->setStyleSheet(
         "QWidget { "
-        "background: #111111; "
-        "border: 1px solid #333333; "
+        "background: #0d1e31; "
+        "border: 1px solid #284464; "
         "border-radius: 8px; "
         "} "
         "QWidget:hover { "
-        "border-color: #ff3c78; "
+        "border-color: #0865ed; "
         "}"
     );
     card->setCursor(Qt::PointingHandCursor);
@@ -428,8 +372,8 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
     auto coverLabel = new QLabel("[封面]");
     coverLabel->setStyleSheet(
         "QLabel { "
-        "background: #222222; "
-        "color: #8599b2; "
+        "background: #182f49; "
+        "color: #a5bad1; "
         "border-radius: 4px; "
         "qproperty-alignment: AlignCenter; "
         "font-size: 14px; "
@@ -474,7 +418,7 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
     auto yearLabel = new QLabel(QString("%1年").arg(video.getYear()));
     yearLabel->setStyleSheet(
         "QLabel { "
-        "color: #8599b2; "
+        "color: #a5bad1; "
         "font-size: 12px; "
         "}"
     );
@@ -488,7 +432,7 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
     auto categoryLabel = new QLabel(video.getCategory());
     categoryLabel->setStyleSheet(
         "QLabel { "
-        "color: #00ccff; "
+        "color: #60ccff; "
         "background: rgba(0, 204, 255, 30); "
         "padding: 2px 8px; "
         "border-radius: 10px; "
@@ -501,7 +445,7 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
     auto playButton = new QPushButton("▶ 播放");
     playButton->setStyleSheet(
         "QPushButton { "
-        "background: #ff3c78; "
+        "background: #0865ed; "
         "color: white; "
         "border: none; "
         "border-radius: 15px; "
@@ -510,7 +454,7 @@ QWidget* MainWindow::createVideoCard(const models::VideoItem& video)
         "font-weight: bold; "
         "} "
         "QPushButton:hover { "
-        "background: #ff5c98; "
+        "background: #257cfa; "
         "}"
     );
     connect(playButton, &QPushButton::clicked, this, [this, video]() {
@@ -645,7 +589,7 @@ void MainWindow::onMovieButtonClicked()
     // 更新按钮样式
     ui->movieButton->setStyleSheet(
         "QPushButton { "
-        "background-color: #ff3c78; "
+        "background-color: #0865ed; "
         "color: white; "
         "border: none; "
         "border-radius: 15px; "
@@ -658,14 +602,14 @@ void MainWindow::onMovieButtonClicked()
     ui->tvButton->setStyleSheet(
         "QPushButton { "
         "background-color: transparent; "
-        "color: #8599b2; "
-        "border: 1px solid #333333; "
+        "color: #a5bad1; "
+        "border: 1px solid #284464; "
         "border-radius: 15px; "
         "padding: 6px 18px; "
         "font-size: 13px; "
         "} "
         "QPushButton:hover { "
-        "background-color: #222222; "
+        "background-color: #182f49; "
         "color: white; "
         "}"
     );
@@ -689,7 +633,7 @@ void MainWindow::onTvButtonClicked()
     // 更新按钮样式
     ui->tvButton->setStyleSheet(
         "QPushButton { "
-        "background-color: #ff3c78; "
+        "background-color: #0865ed; "
         "color: white; "
         "border: none; "
         "border-radius: 15px; "
@@ -702,14 +646,14 @@ void MainWindow::onTvButtonClicked()
     ui->movieButton->setStyleSheet(
         "QPushButton { "
         "background-color: transparent; "
-        "color: #8599b2; "
-        "border: 1px solid #333333; "
+        "color: #a5bad1; "
+        "border: 1px solid #284464; "
         "border-radius: 15px; "
         "padding: 6px 18px; "
         "font-size: 13px; "
         "} "
         "QPushButton:hover { "
-        "background-color: #222222; "
+        "background-color: #182f49; "
         "color: white; "
         "}"
     );
@@ -757,63 +701,15 @@ void MainWindow::resizeEvent(QResizeEvent* event)
     
     // 重新定位首页绝对布局元素
     if (ui->centralwidget) {
-        m_btnClose->move(w - 36, 0);
-        m_btnMaximize->move(w - 72, 0);
-        m_btnMinimize->move(w - 108, 0);
-        m_appIconLabel->move(10, 3);
-        m_appIconLabel->setFixedWidth(w >= 295 ? 95 : w >= 224 ? 24 : 0);
+        positionWindowControls(w);
         m_btnClose->raise();
         m_btnMaximize->raise();
         m_btnMinimize->raise();
         m_appIconLabel->raise();
         
-        // 历史按钮（左上角，避开窗口边缘）
-        ui->btnHistory->setGeometry(16, 40, 44, 44);
-        // 设置按钮（右上角，与控制按钮保持距离）
-        ui->btnSettings->setGeometry(w - 56, 40, 44, 44);
-        
-        // Logo区域（居中）
-        int logoAreaW = w;
-        ui->logoArea->setGeometry(0, 60, logoAreaW, 100);
-        // Logo文字居中
-        int logoW = 300;
-        ui->logoLabel->setGeometry((logoAreaW - logoW) / 2, 10, logoW, 45);
-        ui->logoLabel->setAlignment(Qt::AlignCenter);
-        // 副标题居中
-        int sloganW = 300;
-        ui->sloganLabel->setGeometry((logoAreaW - sloganW) / 2, 55, sloganW, 25);
-        ui->sloganLabel->setAlignment(Qt::AlignCenter);
-        
-        // 搜索区域（居中，宽度自适应）
-        int searchW = qMin(1000, w - 200);
-        int searchX = (w - searchW) / 2;
-        ui->searchArea->setGeometry(searchX, 170, searchW, 60);
-        // 搜索区域内部元素
-        ui->homeButton->setGeometry(0, 0, 80, 50);
-        int inputW = searchW - 80 - 40 - 120;
-        ui->searchInput->setGeometry(80, 0, inputW, 50);
-        ui->clearSearchButton->setGeometry(80 + inputW, 0, 40, 50);
-        ui->searchButton->setGeometry(80 + inputW + 40, 0, 120, 50);
-        
-        // 搜索历史区域
-        ui->searchHistoryArea->setGeometry(searchX, 235, searchW, ui->searchHistoryArea->height());
-        
-        // 豆瓣区域（自适应宽度和高度，防止负值）
-        int doubanX = 50;
-        int doubanY = 290;
-        int doubanW = qMax(200, w - 100);
-        int doubanH = qMax(100, h - doubanY - 10);
-        ui->doubanArea->setGeometry(doubanX, doubanY, doubanW, doubanH);
-        // 豆瓣头部
-        ui->doubanHeader->setGeometry(0, 0, doubanW, 90);
-        ui->doubanTitle->setGeometry(0, 10, 120, 30);
-        ui->typeSwitch->setGeometry(130, 10, 160, 30);
-        ui->refreshButton->setGeometry(doubanW - 120, 10, 120, 30);
-        ui->tagContainer->setGeometry(0, 48, qMax(100, doubanW - 140), 34);
-        // 视频滚动区域
-        ui->videoScrollArea->setGeometry(0, 95, doubanW, qMax(50, doubanH - 95));
+        layoutDiscovery(w, h);
     }
-    
+
     // 确保控制按钮始终在最上层
     raiseControlButtons();
     
@@ -1131,6 +1027,7 @@ void MainWindow::showHomePage()
     
     // 显示主页（通过显示原始的centralwidget）
     ui->centralwidget->show();
+    refreshResume();
     
     // 确保控制按钮始终在最上层
     raiseControlButtons();
@@ -1262,13 +1159,13 @@ QWidget* MainWindow::createDoubanCard(const models::DoubanItem& item)
     auto card = new QWidget();
     card->setStyleSheet(
         "QWidget { "
-        "background: #111111; "
-        "border: 1px solid #333333; "
+        "background: #0d1e31; "
+        "border: 1px solid #284464; "
         "border-radius: 8px; "
         "} "
         "QWidget:hover { "
-        "background: #222222; "
-        "border-color: #555555; "
+        "background: #182f49; "
+        "border-color: #46637f; "
         "}"
     );
     card->setCursor(Qt::PointingHandCursor);
@@ -1293,7 +1190,7 @@ QWidget* MainWindow::createDoubanCard(const models::DoubanItem& item)
     coverLabel->setStyleSheet(
         "QLabel { "
         "background: qlineargradient(x1:0, y1:0, x2:1, y2:1, "
-        "stop:0 #1a1a1a, stop:1 #2a2a2a); "
+        "stop:0 #132840, stop:1 #223b57); "
         "border-radius: 8px 8px 0 0; "
         "}"
     );
@@ -1306,7 +1203,7 @@ QWidget* MainWindow::createDoubanCard(const models::DoubanItem& item)
         request.setRawHeader("User-Agent", "Mozilla/5.0");
         
         QNetworkReply* reply = m_doubanManager->networkManager()->get(request);
-        connect(reply, &QNetworkReply::finished, [coverLabel, reply]() {
+        connect(reply, &QNetworkReply::finished, coverLabel, [coverLabel, reply]() {
             if (reply->error() == QNetworkReply::NoError) {
                 QByteArray data = reply->readAll();
                 QPixmap pixmap;
@@ -1315,8 +1212,8 @@ QWidget* MainWindow::createDoubanCard(const models::DoubanItem& item)
                     coverLabel->setPixmap(pixmap);
                 }
             }
-            reply->deleteLater();
         });
+        connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     } else {
         // 如果没有封面URL，显示默认文字
         coverLabel->setText("豆瓣推荐");
@@ -1366,7 +1263,7 @@ QWidget* MainWindow::createDoubanCard(const models::DoubanItem& item)
         "text-align: center; "
         "} "
         "QPushButton:hover { "
-        "color: #ff3c78; "
+        "color: #0865ed; "
         "}"
     );
     titleButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -1405,7 +1302,7 @@ void MainWindow::onDoubanRecommendationsReceived(const QList<models::DoubanItem>
     qDebug() << "收到豆瓣推荐数据:" << items.size() << "个";
     
     if (items.isEmpty()) {
-        qDebug() << "警告：豆瓣推荐数据为空";
+        onDoubanErrorOccurred(tr("暂无推荐"));
         return;
     }
     
@@ -1427,7 +1324,8 @@ void MainWindow::onDoubanTvTagsReceived(const QStringList& tags)
 void MainWindow::onDoubanErrorOccurred(const QString& error)
 {
     qDebug() << "豆瓣错误:" << error;
-    // 静默处理豆瓣错误，不弹窗打扰用户
+    if (auto* label = ui->videoContainer->findChild<QLabel*>("recommendationStatus"))
+        label->setText(tr("推荐暂时不可用，可直接搜索影片或打开下载。点击「换一批」重试。"));
 }
 
 void MainWindow::onDoubanLoadingStarted()
@@ -1462,7 +1360,7 @@ void MainWindow::renderDoubanTags()
         tagLayout = new QHBoxLayout(tagContainer);
         tagLayout->setSpacing(8);
         tagLayout->setContentsMargins(0, 0, 0, 0);
-        tagContainer->setLayout(tagLayout);
+        tagLayout->setSizeConstraint(QLayout::SetMinimumSize);
     }
     
     // 清空现有标签
@@ -1500,31 +1398,31 @@ void MainWindow::renderDoubanTags()
             // 选中样式
             tagButton->setStyleSheet(
                 "QPushButton { "
-                "background: #ff3c78; "
+                "background: #0865ed; "
                 "color: white; "
                 "font-size: 12px; "
                 "font-weight: bold; "
-                "border: 1px solid white; "
+                "border: 1px solid #3586ff; "
                 "border-radius: 13px; "
                 "padding: 4px 12px; "
                 "} "
                 "QPushButton:hover { "
-                "background: #ff5c98; "
+                "background: #257cfa; "
                 "}"
             );
         } else {
             // 未选中样式
             tagButton->setStyleSheet(
                 "QPushButton { "
-                "background: #1a1a1a; "
-                "color: #8599b2; "
+                "background: #132840; "
+                "color: #a5bad1; "
                 "font-size: 12px; "
-                "border: 1px solid #333333; "
+                "border: 1px solid #284464; "
                 "border-radius: 13px; "
                 "padding: 4px 12px; "
                 "} "
                 "QPushButton:hover { "
-                "background: #ff3c78; "
+                "background: #0865ed; "
                 "color: white; "
                 "border-color: white; "
                 "}"
@@ -1576,9 +1474,10 @@ void MainWindow::renderDoubanCards(const QList<models::DoubanItem>& items)
     // 如果数据为空，显示加载提示
     if (items.isEmpty()) {
         auto loadingLabel = new QLabel("正在加载豆瓣推荐...");
+        loadingLabel->setObjectName("recommendationStatus");
         loadingLabel->setStyleSheet(
             "QLabel { "
-            "color: #8599b2; "
+            "color: #a5bad1; "
             "font-size: 16px; "
             "padding: 40px; "
             "}"
@@ -1593,7 +1492,7 @@ void MainWindow::renderDoubanCards(const QList<models::DoubanItem>& items)
     qDebug() << "豆瓣推荐" << items.size() << "项";
     
     // 计算列数（根据窗口宽度）
-    int columns = 6;  // 默认6列
+    const int columns = qBound(1, ui->videoScrollArea->viewport()->width() / 175, 8);
     int row = 0, col = 0;
     
     // 添加豆瓣卡片
@@ -1630,6 +1529,7 @@ void MainWindow::renderSearchHistory()
     if (history.isEmpty()) {
         // 如果没有历史，隐藏区域
         historyArea->setFixedHeight(0);
+        layoutDiscovery(width(), height());
         historyArea->hide();
         return;
     }
@@ -1665,7 +1565,7 @@ void MainWindow::renderSearchHistory()
     auto titleLabel = new QLabel("最近搜索:");
     titleLabel->setStyleSheet(
         "QLabel { "
-        "color: #8599b2; "
+        "color: #a5bad1; "
         "font-size: 14px; "
         "}"
     );
@@ -1677,7 +1577,7 @@ void MainWindow::renderSearchHistory()
     clearButton->setStyleSheet(
         "QPushButton { "
         "background: transparent; "
-        "color: #8599b2; "
+        "color: #a5bad1; "
         "font-size: 12px; "
         "border: none; "
         "padding: 2px 8px; "
@@ -1703,12 +1603,12 @@ void MainWindow::renderSearchHistory()
         auto tagWidget = new QWidget();
         tagWidget->setStyleSheet(
             "QWidget { "
-            "background: #1a1a1a; "
-            "border: 1px solid #333333; "
+            "background: #132840; "
+            "border: 1px solid #284464; "
             "border-radius: 15px; "
             "} "
             "QWidget:hover { "
-            "background: #222222; "
+            "background: #182f49; "
             "border-color: #ffffff; "
             "}"
         );
@@ -1722,7 +1622,7 @@ void MainWindow::renderSearchHistory()
         textButton->setStyleSheet(
             "QPushButton { "
             "background: transparent; "
-            "color: #8599b2; "
+            "color: #a5bad1; "
             "font-size: 12px; "
             "border: none; "
             "padding: 0px; "
@@ -1753,7 +1653,7 @@ void MainWindow::renderSearchHistory()
             "max-width: 16px; "
             "} "
             "QPushButton:hover { "
-            "color: #ff3c78; "
+            "color: #0865ed; "
             "}"
         );
         deleteButton->setCursor(Qt::PointingHandCursor);
@@ -1772,6 +1672,7 @@ void MainWindow::renderSearchHistory()
     // 调整高度
     int totalHeight = 60; // 标题 + 标签 + 间距
     historyArea->setFixedHeight(totalHeight);
+    layoutDiscovery(width(), height());
     
     qDebug() << "渲染搜索历史完成，共" << history.size() << "条";
 }
@@ -1867,7 +1768,7 @@ void MainWindow::mouseMoveEvent(QMouseEvent* event)
             if (normalSize.width() <= 0) normalSize = QSize(1400, 900);
             double ratio = (double)event->pos().x() / width();
             showNormal();
-            m_btnMaximize->setText("☐");
+            m_btnMaximize->setText(tr("☐"));
             // 使用还原后的实际宽度计算位置
             int restoredW = this->width();
             QPoint newPos = event->globalPosition().toPoint();
@@ -1902,10 +1803,10 @@ void MainWindow::mouseDoubleClickEvent(QMouseEvent* event)
     if (event->pos().y() <= 40 && event->pos().x() < width() - 110) {
         if (isMaximized()) {
             showNormal();
-            m_btnMaximize->setText("☐");
+            m_btnMaximize->setText(tr("☐"));
         } else {
             showMaximized();
-            m_btnMaximize->setText("❐");
+            m_btnMaximize->setText(tr("❐"));
         }
         event->accept();
         return;
@@ -1979,9 +1880,9 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
         case WM_SIZE: {
             // 检测Windows Snap导致的最大化/还原，同步按钮状态
             if (msg->wParam == SIZE_MAXIMIZED) {
-                m_btnMaximize->setText("❐");
+                m_btnMaximize->setText(tr("❐"));
             } else if (msg->wParam == SIZE_RESTORED) {
-                m_btnMaximize->setText("☐");
+                m_btnMaximize->setText(tr("☐"));
             }
             QTimer::singleShot(0, this, [this]() {
                 update();

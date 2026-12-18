@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'appearance.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'library.dart';
@@ -32,7 +33,7 @@ class VideoSurface extends StatefulWidget {
 }
 
 class _VideoSurfaceState extends State<VideoSurface> {
-  bool visible = true;
+  bool visible = true, locked = false;
   Timer? hide;
   double? target;
   @override
@@ -44,7 +45,10 @@ class _VideoSurfaceState extends State<VideoSurface> {
   @override
   void didUpdateWidget(VideoSurface old) {
     super.didUpdateWidget(old);
-    if (widget.controller != old.controller) {
+    if (widget.controller != old.controller ||
+        old.fullscreen != widget.fullscreen ||
+        widget.error.isNotEmpty && old.error.isEmpty) {
+      locked = false;
       target = null;
       reveal();
     }
@@ -88,119 +92,191 @@ class _VideoSurfaceState extends State<VideoSurface> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return Focus(
-        autofocus: tvMode,
-        onKeyEvent: remote,
-        child: LayoutBuilder(builder: (_, bounds) {
-          final compact = bounds.maxHeight < 192;
-          final controls = (visible || c == null || widget.error.isNotEmpty) &&
-              c?.pip != true;
-          return Stack(fit: StackFit.expand, children: [
-            if (c != null) ...picture(c, controls),
-            if (c != null)
-              GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (tap) {
-                    final p = tap.localPosition;
-                    if ((p.dx - bounds.maxWidth / 2).abs() <= 34 &&
-                        (p.dy - bounds.maxHeight / 2).abs() <= 34) {
-                      toggle();
-                      return;
-                    }
-                    setState(() {
-                      if (visible) {
-                        visible = false;
-                      } else {
-                        reveal();
-                      }
-                    });
-                  },
-                  onDoubleTapDown: (e) =>
-                      seek(e.localPosition.dx < bounds.maxWidth / 2 ? -10 : 10),
-                  onDoubleTap: () {}),
-            if (controls)
-              const IgnorePointer(
-                  child: DecoratedBox(
-                      decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                    Colors.black87,
-                    Colors.transparent,
-                    Colors.transparent,
-                    Colors.black87
-                  ],
-                              stops: [
-                    0,
-                    .36,
-                    .58,
-                    1
-                  ])))),
-            if (controls)
-              Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: Row(children: [
-                    IconButton(
-                        tooltip: '返回',
-                        onPressed: widget.fullscreen
-                            ? widget.toggleFull
-                            : () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.arrow_back_ios_new, size: 19)),
-                    Expanded(
-                        child: Row(children: [
-                      Flexible(
-                          child: Text(widget.title,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600))),
-                      if (widget.episode.isNotEmpty)
-                        ConstrainedBox(
-                            constraints:
-                                BoxConstraints(maxWidth: bounds.maxWidth * .25),
-                            child: Text(' · ${widget.episode}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: Color(0xff4bd9f4), fontSize: 13)))
-                    ])),
-                    if (Platform.isIOS && c != null)
-                      const SizedBox.square(
-                          dimension: 44,
-                          child: UiKitView(viewType: 'fftv/airplay'))
-                    else if (widget.cast != null)
-                      IconButton(
-                          onPressed: widget.cast,
-                          icon: const Icon(Icons.cast),
-                          tooltip: '投屏'),
-                    IconButton(
-                        onPressed: widget.options,
-                        icon: const Icon(Icons.more_horiz),
-                        tooltip: '播放设置')
-                  ])),
-            if (widget.error.isNotEmpty)
-              Center(
-                  child: TextButton.icon(
-                      onPressed: widget.retry,
-                      icon: const Icon(Icons.refresh),
-                      label: Text('${widget.error} · 重试',
-                          textAlign: TextAlign.center)))
-            else if (widget.loading)
-              const Center(child: CircularProgressIndicator())
-            else if (c != null)
-              playbackControls(c, controls, compact, bounds)
-          ]);
-        }));
+    return Theme(
+        data: _videoTheme,
+        child: Focus(
+            autofocus: tvMode,
+            onKeyEvent: remote,
+            child: LayoutBuilder(builder: (_, bounds) {
+              final compact = bounds.maxHeight < 192;
+              final controls =
+                  (visible || c == null || widget.error.isNotEmpty) &&
+                      c?.pip != true;
+              return Stack(fit: StackFit.expand, children: [
+                if (c != null) ...picture(c, controls),
+                if (locked)
+                  GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(reveal))
+                else if (c != null)
+                  gestureLayer(c, bounds),
+                if (controls)
+                  const IgnorePointer(
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                        Colors.black87,
+                        Colors.transparent,
+                        Colors.transparent,
+                        Colors.black87
+                      ],
+                                  stops: [
+                        0,
+                        .36,
+                        .58,
+                        1
+                      ])))),
+                if (controls && !locked)
+                  Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: Row(children: [
+                        IconButton(
+                            tooltip: '返回',
+                            onPressed: widget.fullscreen
+                                ? widget.toggleFull
+                                : () => Navigator.maybePop(context),
+                            icon:
+                                const Icon(Icons.arrow_back_ios_new, size: 19)),
+                        Expanded(
+                            child: Row(children: [
+                          Flexible(
+                              child: Text(widget.title,
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600))),
+                          if (widget.episode.isNotEmpty)
+                            ConstrainedBox(
+                                constraints: BoxConstraints(
+                                    maxWidth: bounds.maxWidth * .25),
+                                child: Text(' · ${widget.episode}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 13)))
+                        ])),
+                        if (Platform.isIOS && c != null)
+                          const SizedBox.square(
+                              dimension: 44,
+                              child: UiKitView(viewType: 'fftv/airplay'))
+                        else if (widget.cast != null)
+                          IconButton(
+                              onPressed: widget.cast,
+                              icon: const Icon(Icons.cast),
+                              tooltip: '投屏'),
+                        IconButton(
+                            onPressed: widget.options,
+                            icon: const Icon(Icons.more_horiz),
+                            tooltip: '播放设置')
+                      ])),
+                if (widget.fullscreen &&
+                    controls &&
+                    c != null &&
+                    widget.error.isEmpty)
+                  Positioned(
+                      left: 8,
+                      top: bounds.maxWidth < 390
+                          ? 50
+                          : bounds.maxHeight / 2 - 24,
+                      child: IconButton.filledTonal(
+                          autofocus: locked && tvMode,
+                          tooltip: locked ? '解锁画面' : '锁定画面',
+                          onPressed: toggleLock,
+                          icon: Icon(
+                              locked ? Icons.lock : Icons.lock_open_rounded))),
+                if (widget.error.isNotEmpty)
+                  Center(
+                      child: TextButton.icon(
+                          onPressed: widget.retry,
+                          icon: const Icon(Icons.refresh),
+                          label: Text('${widget.error} · 重试',
+                              textAlign: TextAlign.center)))
+                else if (widget.loading)
+                  const Center(child: CircularProgressIndicator())
+                else if (c != null)
+                  playbackControls(c, controls && !locked, compact, bounds)
+              ]);
+            })));
   }
+
+  Widget gestureLayer(NativePlayer c, BoxConstraints bounds) => GestureDetector(
+      onHorizontalDragUpdate: widget.fullscreen
+          ? (e) {
+              final duration = c.value.duration.inSeconds;
+              if (duration <= 0) return;
+              setState(() {
+                target = ((target ?? c.value.position.inSeconds.toDouble()) +
+                        e.delta.dx / bounds.maxWidth * duration.clamp(0, 180))
+                    .clamp(0, duration)
+                    .toDouble();
+                reveal();
+              });
+            }
+          : null,
+      onHorizontalDragCancel: () => setState(() => target = null),
+      onHorizontalDragEnd: (_) {
+        if (target == null) return;
+        c.seekTo(Duration(seconds: target!.round()));
+        setState(() {
+          target = null;
+          reveal();
+        });
+      },
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (tap) {
+        final p = tap.localPosition;
+        if ((p.dx - bounds.maxWidth / 2).abs() <= 34 &&
+            (p.dy - bounds.maxHeight / 2).abs() <= 34) {
+          toggle();
+          return;
+        }
+        setState(() {
+          if (visible) {
+            visible = false;
+          } else {
+            reveal();
+          }
+        });
+      },
+      onDoubleTapDown: (e) =>
+          seek(e.localPosition.dx < bounds.maxWidth / 2 ? -10 : 10),
+      onDoubleTap: () {});
+
+  void toggleLock() => setState(() {
+        locked = !locked;
+        target = null;
+        reveal();
+      });
+
+  static final _videoTheme = fftvTheme(true);
 
   KeyEventResult remote(FocusNode node, KeyEvent event) {
     final c = widget.controller;
 
     if (c == null || event is KeyUpEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
+    if (locked) {
+      if (k == LogicalKeyboardKey.goBack || k == LogicalKeyboardKey.escape) {
+        return KeyEventResult.ignored;
+      }
+      if (event is KeyDownEvent) {
+        if (k == LogicalKeyboardKey.select ||
+            k == LogicalKeyboardKey.enter ||
+            k == LogicalKeyboardKey.space) {
+          toggleLock();
+        } else {
+          setState(reveal);
+        }
+      }
+      return KeyEventResult.handled;
+    }
     final direct = node.hasPrimaryFocus || !visible;
     if (k == LogicalKeyboardKey.mediaPlayPause ||
         (direct &&
@@ -287,6 +363,9 @@ class _VideoSurfaceState extends State<VideoSurface> {
                     tooltip: '快退 10 秒',
                     icon: const Icon(Icons.replay_10_rounded)),
                 IconButton.filled(
+                    style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                        foregroundColor: Colors.white),
                     onPressed: toggle,
                     tooltip: v.isPlaying ? '暂停' : '播放',
                     iconSize: compact ? 24 : 32,
@@ -308,7 +387,9 @@ class _VideoSurfaceState extends State<VideoSurface> {
                   left: 10,
                   right: 0,
                   child: Row(children: [
-                    Text(timeText(pos), style: const TextStyle(fontSize: 11)),
+                    Text(timeText(pos),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 11)),
                     Expanded(
                         child: Slider(
                             min: 0,
@@ -323,7 +404,8 @@ class _VideoSurfaceState extends State<VideoSurface> {
                               });
                             })),
                     Text(timeText(duration),
-                        style: const TextStyle(fontSize: 11)),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 11)),
                     IconButton(
                         tooltip: widget.fullscreen ? '退出全屏' : '全屏',
                         onPressed: widget.toggleFull,

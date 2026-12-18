@@ -15,7 +15,7 @@
   </property>
   <property name="styleSheet">
    <string notr="true">QWidget {
-	background: #0a0a0a;
+	background: #081522;
 }</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -78,14 +78,14 @@
         </property>
         <property name="styleSheet">
          <string notr="true">QPushButton {
-	background: #222222;
+	background: #182f49;
 	color: white;
 	font-size: 18px;
-	border: 1px solid #333333;
+	border: 1px solid #284464;
 	border-radius: 8px;
 }
 QPushButton:hover {
-	background: #333333;
+	background: #284464;
 	border-color: white;
 }</string>
         </property>
@@ -112,7 +112,7 @@ QPushButton:hover {
        <widget class="QLabel" name="logoLabel">
         <property name="styleSheet">
          <string notr="true">QLabel {
-	color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6);
+	color: #0865ed;
 	font-size: 36px;
 	font-weight: bold;
 	background: transparent;
@@ -127,7 +127,7 @@ QPushButton:hover {
        <widget class="QLabel" name="sloganLabel">
         <property name="styleSheet">
          <string notr="true">QLabel {
-	color: #8599b2;
+	color: #a5bad1;
 	font-size: 16px;
 	background: transparent;
 	text-align: center;
@@ -168,14 +168,14 @@ QPushButton:hover {
         </property>
         <property name="styleSheet">
          <string notr="true">QPushButton {
-	background: #222222;
+	background: #182f49;
 	color: white;
 	font-size: 18px;
-	border: 1px solid #333333;
+	border: 1px solid #284464;
 	border-radius: 8px;
 }
 QPushButton:hover {
-	background: #333333;
+	background: #284464;
 	border-color: white;
 }</string>
         </property>
@@ -222,11 +222,11 @@ QPushButton:hover {
         </property>
         <property name="styleSheet">
          <string notr="true">QPushButton {
-	background: #1a1a2e;
-	color: #00ccff;
+	background: #132840;
+	color: #60ccff;
 	font-size: 14px;
 	font-weight: bold;
-	border: 1px solid #333333;
+	border: 1px solid #284464;
 	border-right: none;
 	border-top-left-radius: 25px;
 	border-bottom-left-radius: 25px;
@@ -234,7 +234,7 @@ QPushButton:hover {
 	border-bottom-right-radius: 0px;
 }
 QPushButton:hover {
-	background: #222244;
+	background: #1e405b;
 	color: #00eeff;
 }</string>
         </property>
@@ -253,17 +253,17 @@ QPushButton:hover {
         </property>
         <property name="styleSheet">
          <string notr="true">QLineEdit {
-	background: #111111;
+	background: #0d1e31;
 	color: white;
 	font-size: 16px;
-	border: 1px solid #333333;
+	border: 1px solid #284464;
 	border-left: none;
 	border-right: none;
 	border-radius: 0px;
 	padding: 0 20px;
 }
 QLineEdit:focus {
-	border-color: #00ccff;
+	border-color: #60ccff;
 }</string>
         </property>
         <property name="placeholderText">
@@ -287,10 +287,10 @@ QLineEdit:focus {
         </property>
         <property name="styleSheet">
          <string notr="true">QPushButton {
-	background: #111111;
-	color: #8599b2;
+	background: #0d1e31;
+	color: #a5bad1;
 	font-size: 18px;
-	border: 1px solid #333333;
+	border: 1px solid #284464;
 	border-left: none;
 	border-right: none;
 	border-radius: 0px;
@@ -314,11 +314,11 @@ QPushButton:hover {
         </property>
         <property name="styleSheet">
          <string notr="true">QPushButton {
-	background: #00ccff;
-	color: #0a0a0a;
+	background: #60ccff;
+	color: #081522;
 	font-size: 16px;
 	font-weight: bold;
-	border: 1px solid #00ccff;
+	border: 1px solid #60ccff;
 	border-left: none;
 	border-top-right-radius: 25px;
 	border-bottom-right-radius: 25px;
@@ -367,7 +367,7 @@ QPushButton:hover {
        <widget class="QLabel" name="recentLabel">
         <property name="styleSheet">
          <string notr="true">QLabel {
-	color: #8599b2;
+	color: #a5bad1;
 	font-size: 14px;
 }</string>
         </property>
@@ -387,7 +387,7 @@ QPushButton:hover {
         <property name="styleSheet">
          <string notr="true">QPushButton {
 	background: #2a3a50;
-	color: #8599b2;
+	color: #a5bad1;
 	border: 1px solid #3a4a60;
 	border-radius: 15px;
 	padding: 5px 15px;
@@ -414,7 +414,7 @@ QPushButton:hover {
         <property name="styleSheet">
          <string notr="true">QPushButton {
 	background: #2a3a50;
-	color: #8599b2;
+	color: #a5bad1;
 	border: 1px solid #3a4a60;
 	border-radius: 15px;
 	padding: 5px 15px;
@@ -454,13 +454,13 @@ QPushButton:hover {
         <property name="styleSheet">
          <string notr="true">QPushButton {
 	background: transparent;
-	color: #00ccff;
+	color: #60ccff;
 	border: none;
 	font-size: 13px;
 	text-decoration: underline;
 }
 QPushButton:hover {
-	color: #00ffff;
+	color: #72d6ff;
 }</string>
         </property>
         <property name="text">
@@ -521,7 +521,7 @@ QPushButton:hover {
          <widget class="QLabel" name="resultsCount">
           <property name="styleSheet">
            <string notr="true">QLabel {
-	color: #8599b2;
+	color: #a5bad1;
 	font-size: 16px;
 }</string>
           </property>
@@ -541,7 +541,7 @@ QPushButton:hover {
 	border: none;
 }
 QScrollBar:vertical {
-	background: #1a222f;
+	background: #102239;
 	width: 10px;
 	border-radius: 5px;
 }

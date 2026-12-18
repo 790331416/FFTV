@@ -37,8 +37,8 @@ VideoDetailDialog::VideoDetailDialog(QWidget *parent)
     m_episodeTabs->setElideMode(Qt::ElideNone);
     m_episodeTabs->setUsesScrollButtons(true);
     m_episodeTabs->setAutoHide(true);
-    m_episodeTabs->setStyleSheet("QTabBar::tab { color: #eee; background: #242834; padding: 6px 11px; }"
-                                 "QTabBar::tab:selected { background: #0080ad; color: white; }");
+    m_episodeTabs->setStyleSheet("QTabBar::tab { color: #eee; background: #18344f; padding: 6px 11px; }"
+                                 "QTabBar::tab:selected { background: #0865ed; color: white; }");
     episodeLayout->addWidget(m_episodeTabs);
     m_episodeGrid = new QGridLayout;
     m_episodeGrid->setSpacing(6);

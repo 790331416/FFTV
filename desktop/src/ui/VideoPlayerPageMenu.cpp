@@ -37,9 +37,9 @@ void VideoPlayerPage::onSettingsButtonClicked()
 {
     QMenu menu(this);
     menu.setStyleSheet(
-        "QMenu { background: #1a1a1a; color: #f5f5f5; border: 1px solid #454545; padding: 4px; }"
+        "QMenu { background: #132840; color: #f5f5f5; border: 1px solid #454545; padding: 4px; }"
         "QMenu::item { padding: 7px 24px; }"
-        "QMenu::item:selected { background: #087ba7; color: white; }"
+        "QMenu::item:selected { background: #0865ed; color: white; }"
         "QMenu::item:disabled { color: #9a9a9a; }"
         "QMenu::separator { height: 1px; background: #454545; margin: 4px 8px; }");
     QSettings prefs;

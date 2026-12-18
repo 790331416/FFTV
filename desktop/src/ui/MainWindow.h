@@ -111,6 +111,18 @@ private:
     void setupConnections();
     void setupHistoryResume();
     void setupDownloads();
+    void setupDiscovery();
+    void setupWindowControls();
+    void positionWindowControls(int w);
+    class QScrollArea* m_filters = nullptr;
+    void layoutDiscovery(int w, int h);
+    void refreshResume();
+    QPushButton* m_downloadButton = nullptr;
+    QPushButton* m_resume = nullptr;
+    QLabel* m_resumeTitle = nullptr;
+    QLabel* m_resumeMeta = nullptr;
+    QLabel* m_resumeAction = nullptr;
+    class QProgressBar* m_resumeProgress = nullptr;
     void openDownloads();
     void playOffline(const models::VideoItem& video, int index, int position);
     void cancelHistoryResume();

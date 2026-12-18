@@ -92,16 +92,16 @@ void SettingsSidebar::createApiCheckboxes()
             "QCheckBox::indicator { "
             "width: 16px; "
             "height: 16px; "
-            "border: 1px solid #444; "
+            "border: 1px solid #38526c; "
             "border-radius: 3px; "
-            "background: #1a1a1a; "
+            "background: #132840; "
             "} "
             "QCheckBox::indicator:checked { "
-            "background: #00ccff; "
-            "border-color: #00ccff; "
+            "background: #60ccff; "
+            "border-color: #60ccff; "
             "} "
             "QCheckBox::indicator:hover { "
-            "border-color: #00ccff; "
+            "border-color: #60ccff; "
             "}"
         );
         ui->apiLayout->addWidget(checkbox);
@@ -130,16 +130,16 @@ void SettingsSidebar::createApiCheckboxes()
                 "QCheckBox::indicator { "
                 "width: 16px; "
                 "height: 16px; "
-                "border: 1px solid #444; "
+                "border: 1px solid #38526c; "
                 "border-radius: 3px; "
-                "background: #1a1a1a; "
+                "background: #132840; "
                 "} "
                 "QCheckBox::indicator:checked { "
-                "background: #00ccff; "
-                "border-color: #00ccff; "
+                "background: #60ccff; "
+                "border-color: #60ccff; "
                 "} "
                 "QCheckBox::indicator:hover { "
-                "border-color: #00ccff; "
+                "border-color: #60ccff; "
                 "}"
             );
             ui->apiLayout->addWidget(checkbox);
@@ -157,11 +157,11 @@ void SettingsSidebar::createApiCheckboxes()
                 dlg->setWindowTitle("添加自定义API");
                 dlg->setFixedSize(380, 260);
                 dlg->setStyleSheet(
-                    "QDialog { background: #1a1a1a; border: 1px solid #333; border-radius: 10px; }"
+                    "QDialog { background: #132840; border: 1px solid #284464; border-radius: 10px; }"
                     "QLabel { color: #ccc; font-size: 13px; background: transparent; border: none; }"
-                    "QLineEdit { background: #252525; color: #e0e0e0; border: 1px solid #444; "
+                    "QLineEdit { background: #252525; color: #e0e0e0; border: 1px solid #38526c; "
                     "border-radius: 6px; padding: 8px 12px; font-size: 13px; }"
-                    "QLineEdit:focus { border-color: #00ccff; }"
+                    "QLineEdit:focus { border-color: #60ccff; }"
                     "QLineEdit::placeholder { color: #555; }"
                 );
                 
@@ -205,16 +205,16 @@ void SettingsSidebar::createApiCheckboxes()
                 cancelBtn->setFixedSize(80, 34);
                 cancelBtn->setCursor(Qt::PointingHandCursor);
                 cancelBtn->setStyleSheet(
-                    "QPushButton { background: #2a2a2a; color: #aaa; border: 1px solid #444; "
+                    "QPushButton { background: #223b57; color: #aaa; border: 1px solid #38526c; "
                     "border-radius: 6px; font-size: 13px; }"
-                    "QPushButton:hover { background: #333; color: #e0e0e0; }"
+                    "QPushButton:hover { background: #284464; color: #e0e0e0; }"
                 );
                 
                 auto* confirmBtn = new QPushButton("添加");
                 confirmBtn->setFixedSize(80, 34);
                 confirmBtn->setCursor(Qt::PointingHandCursor);
                 confirmBtn->setStyleSheet(
-                    "QPushButton { background: #00ccff; color: #000; border: none; "
+                    "QPushButton { background: #60ccff; color: #000; border: none; "
                     "border-radius: 6px; font-size: 13px; font-weight: bold; }"
                     "QPushButton:hover { background: #33ddff; }"
                 );
@@ -276,16 +276,16 @@ void SettingsSidebar::createApiCheckboxes()
                     "QCheckBox::indicator { "
                     "width: 16px; "
                     "height: 16px; "
-                    "border: 1px solid #444; "
+                    "border: 1px solid #38526c; "
                     "border-radius: 3px; "
-                    "background: #1a1a1a; "
+                    "background: #132840; "
                     "} "
                     "QCheckBox::indicator:checked { "
-                    "background: #00ccff; "
-                    "border-color: #00ccff; "
+                    "background: #60ccff; "
+                    "border-color: #60ccff; "
                     "} "
                     "QCheckBox::indicator:hover { "
-                    "border-color: #00ccff; "
+                    "border-color: #60ccff; "
                     "}"
                 );
                 ui->apiLayout->addWidget(checkbox);

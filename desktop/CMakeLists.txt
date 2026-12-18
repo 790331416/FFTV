@@ -29,6 +29,8 @@ find_library(MPV_LIBRARY NAMES mpv libmpv.dll.a HINTS "${MPV_ROOT}" "${MPV_ROOT}
 set(SOURCES
     src/main.cpp
     src/ui/MainWindow.cpp
+    src/ui/MainWindowDiscovery.cpp
+    src/ui/MainWindowControls.cpp
     src/ui/MainWindowHistory.cpp
     src/ui/MainWindowDownloads.cpp
     src/ui/DownloadsDialog.cpp

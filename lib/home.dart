@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'catalog.dart';
 import 'common.dart';
 import 'library.dart';
+import 'spotlight.dart';
+import 'film_details.dart';
 import 'offline.dart';
 
 class Home extends StatefulWidget {
@@ -69,6 +71,7 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 720 && size.height >= 540;
+    final colors = Theme.of(context).colorScheme;
     final tags = movie
         ? ['热门', '最新', '豆瓣高分', '经典', '华语', '动作', '科幻', '悬疑', '喜剧']
         : ['热门', '国产剧', '美剧', '韩剧', '日剧', '日本动画', '综艺', '纪录片'];
@@ -80,53 +83,34 @@ class _HomeState extends State<Home> {
               SliverPadding(
                   padding: EdgeInsets.fromLTRB(wide ? 26 : 16, 14, 16, 0),
                   sliver: SliverList.list(children: [
-                    if (!wide)
-                      Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            IconButton(
-                                tooltip: '观看历史',
-                                onPressed: () => widget.onTab?.call(2),
-                                icon: const Icon(Icons.history)),
-                            IconButton(
-                                tooltip: '追剧收藏',
-                                onPressed: () => widget.onTab?.call(1),
-                                icon: const Icon(Icons.favorite_border)),
-                            const Flexible(
-                                child: FittedBox(
-                                    fit: BoxFit.scaleDown, child: Brand())),
-                            IconButton(
-                                tooltip: '缓存列表',
-                                onPressed: () => widget.onTab?.call(3),
-                                icon: const Icon(Icons.download_outlined)),
-                            IconButton(
-                                tooltip: '偏好设置',
-                                onPressed: () => widget.onTab?.call(4),
-                                icon: const Icon(Icons.settings_outlined)),
-                          ]),
+                    if (!wide) phoneHeader(),
                     Row(children: [
                       Expanded(
                           child: InkWell(
                               autofocus: tvMode,
                               onTap: search,
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(14),
                               child: Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 15, vertical: 12),
                                   decoration: BoxDecoration(
-                                      color: panel,
-                                      borderRadius: BorderRadius.circular(24)),
+                                      color: colors.surfaceContainer,
+                                      borderRadius: BorderRadius.circular(14)),
                                   child: const Row(children: [
-                                    Icon(Icons.search, color: subtle),
+                                    Icon(Icons.search),
                                     SizedBox(width: 8),
                                     Expanded(
                                         child: Text('搜索影片、剧集或演员',
-                                            style: TextStyle(color: subtle),
+                                            style: small,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis))
                                   ]))))
                     ]),
-                    continueWatching(),
+                    Spotlight(lib, items.isEmpty ? null : items.first,
+                        onResume: (f) => play(context, widget.q, f),
+                        onDiscover: (f) => f.source == '豆瓣'
+                            ? search(f.title)
+                            : play(context, widget.q, f)),
                     const SizedBox(height: 18),
                     Row(children: [
                       for (final m in [true, false])
@@ -138,8 +122,9 @@ class _HomeState extends State<Home> {
                             },
                             child: Text(m ? '电影' : '剧集',
                                 style: heading.copyWith(
-                                    color:
-                                        movie == m ? Colors.white : subtle))),
+                                    color: movie == m
+                                        ? colors.onSurface
+                                        : colors.onSurfaceVariant))),
                       const Spacer(),
                       TextButton.icon(
                           onPressed: loading ? null : () => load(more: true),
@@ -172,54 +157,37 @@ class _HomeState extends State<Home> {
             ]));
   }
 
-  Widget continueWatching() => ListenableBuilder(
-      listenable: lib,
-      builder: (_, __) {
-        if (lib.history.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        final f = lib.recent.first;
-        final rec = lib.history[f.key];
-        final int duration = rec['duration'], pos = rec['position'];
-        return Padding(
-            padding: const EdgeInsets.only(top: 20),
-            child: Material(
-                color: panel,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                    onTap: () => play(context, widget.q, f),
-                    child: Row(children: [
-                      Poster(f, width: 90, height: 122),
-                      const SizedBox(width: 16),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            const Text('继续观看',
-                                style: TextStyle(
-                                    color: accent,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 5),
-                            Text(f.title,
-                                style: heading,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                            Text('第 ${rec["index"] + 1} 集  ·  ${timeText(pos)}',
-                                style: small),
-                            const SizedBox(height: 12),
-                            LinearProgressIndicator(
-                                value: duration > 0 ? pos / duration : 0,
-                                minHeight: 3,
-                                borderRadius: BorderRadius.circular(3))
-                          ])),
-                      const Padding(
-                          padding: EdgeInsets.all(14),
-                          child: Icon(Icons.play_circle_fill,
-                              size: 38, color: accent))
-                    ]))));
-      });
+  Widget phoneHeader() {
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      if (ios) ...[
+        const Brand(),
+        const SizedBox(width: 12),
+        const Expanded(child: Text('发现', style: heading)),
+      ],
+      IconButton(
+          tooltip: '观看历史',
+          onPressed: () => widget.onTab?.call(2),
+          icon: const Icon(Icons.history)),
+      if (!ios) ...[
+        IconButton(
+            tooltip: '追剧收藏',
+            onPressed: () => widget.onTab?.call(1),
+            icon: const Icon(Icons.favorite_border)),
+        const Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Brand())),
+      ],
+      IconButton(
+          tooltip: '缓存列表',
+          onPressed: () => widget.onTab?.call(3),
+          icon: const Icon(Icons.download_outlined)),
+      if (!ios)
+        IconButton(
+            tooltip: '偏好设置',
+            onPressed: () => widget.onTab?.call(4),
+            icon: const Icon(Icons.settings_outlined))
+    ]);
+  }
+
   Widget posters(bool wide) => SliverPadding(
       padding: EdgeInsets.fromLTRB(wide ? 26 : 16, 14, 16, 36),
       sliver: SliverLayoutBuilder(builder: (context, c) {
@@ -237,6 +205,7 @@ class _HomeState extends State<Home> {
             itemBuilder: (tileContext, i) {
               final f = items[i];
               return InkWell(
+                  borderRadius: BorderRadius.circular(14),
                   onFocusChange: (focused) {
                     if (focused && tvMode) {
                       Scrollable.ensureVisible(tileContext, alignment: 0.35);
@@ -245,48 +214,50 @@ class _HomeState extends State<Home> {
                   onTap: () => f.source == '豆瓣'
                       ? search(f.title)
                       : play(context, widget.q, f),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                            child: Stack(fit: StackFit.expand, children: [
-                          Poster(f),
-                          if (f.note.isNotEmpty)
-                            Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(6, 20, 7, 6),
-                                    decoration: const BoxDecoration(
-                                        borderRadius: BorderRadius.vertical(
-                                            bottom: Radius.circular(12)),
-                                        gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Colors.transparent,
-                                              Colors.black87
-                                            ])),
-                                    child: Text(f.note,
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: f.source == '豆瓣'
-                                                ? Colors.amber
-                                                : Colors.white),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis)))
-                        ])),
-                        const SizedBox(height: 8),
-                        Text(f.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                      ]));
+                  child: Padding(
+                      padding: const EdgeInsets.all(tvMode ? 5 : 0),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                                child: Stack(fit: StackFit.expand, children: [
+                              Poster(f),
+                              if (f.note.isNotEmpty)
+                                Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            6, 20, 7, 6),
+                                        decoration: const BoxDecoration(
+                                            borderRadius: BorderRadius.vertical(
+                                                bottom: Radius.circular(12)),
+                                            gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Colors.transparent,
+                                                  Colors.black87
+                                                ])),
+                                        child: Text(f.note,
+                                            textAlign: TextAlign.right,
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: f.source == '豆瓣'
+                                                    ? Colors.amber
+                                                    : Colors.white),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis)))
+                            ])),
+                            const SizedBox(height: 8),
+                            Text(f.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                          ])));
             });
       }));
 }
@@ -392,27 +363,7 @@ class _SearchState extends State<Search> {
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1060),
                     child: term.isEmpty
-                        ? ListView(
-                            padding: const EdgeInsets.all(20),
-                            children: [
-                                Row(children: [
-                                  const Text('最近搜索', style: heading),
-                                  const Spacer(),
-                                  TextButton(
-                                      onPressed: () {
-                                        lib.data.remove('keywords');
-                                        lib.commit();
-                                        setState(() {});
-                                      },
-                                      child: const Text('清空'))
-                                ]),
-                                Wrap(spacing: 8, children: [
-                                  for (final word in lib.keywords)
-                                    ActionChip(
-                                        label: Text(word),
-                                        onPressed: () => run(word))
-                                ])
-                              ])
+                        ? recentSearches()
                         : Column(children: [
                             if (busy.isNotEmpty)
                               const LinearProgressIndicator(minHeight: 2),
@@ -465,8 +416,37 @@ class _SearchState extends State<Search> {
                                               [f.info, f.note]
                                                   .where((s) => s.isNotEmpty)
                                                   .join('  '),
-                                              () => play(context, widget.q, f));
+                                              () => play(context, widget.q, f),
+                                              trailing: IconButton(
+                                                  tooltip: '影片详情',
+                                                  icon: const Icon(
+                                                      Icons.info_outline),
+                                                  onPressed: () =>
+                                                      showFilmDetails(context,
+                                                          widget.q, f)));
                                         }))
                           ])))));
   }
+
+  Widget recentSearches() =>
+      ListView(padding: const EdgeInsets.all(20), children: [
+        Row(children: [
+          const Text('最近搜索', style: heading),
+          const Spacer(),
+          TextButton(
+              onPressed: () async {
+                if (!await confirm(context, '清空搜索记录？', '只清除搜索词，保留观看历史和下载。',
+                        action: '清空') ||
+                    !mounted) return;
+                lib.data.remove('keywords');
+                lib.commit();
+                setState(() {});
+              },
+              child: const Text('清空'))
+        ]),
+        Wrap(spacing: 8, children: [
+          for (final word in lib.keywords)
+            ActionChip(label: Text(word), onPressed: () => run(word))
+        ])
+      ]);
 }

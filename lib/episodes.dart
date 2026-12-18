@@ -56,18 +56,9 @@ class _EpisodeGridState extends State<EpisodeGrid> {
   Widget build(BuildContext context) {
     final start = 40 * page, end = (start + 40).clamp(0, count);
     final selected = widget.selected;
+    final colors = Theme.of(context).colorScheme;
     return Column(children: [
-      Row(children: [
-        Text('选集  ·  $count', style: heading),
-        const Spacer(),
-        TextButton.icon(
-            onPressed: () => setState(() {
-                  reverse = !reverse;
-                  focus();
-                }),
-            icon: const Icon(Icons.swap_vert, size: 18),
-            label: Text(reverse ? '正序' : '倒序'))
-      ]),
+      episodeHeader(),
       if (pages > 1)
         SizedBox(
             height: 46,
@@ -93,7 +84,8 @@ class _EpisodeGridState extends State<EpisodeGrid> {
       ListenableBuilder(
           listenable: widget.queue,
           builder: (_, __) => LayoutBuilder(builder: (_, c) {
-                final columns = (c.maxWidth / 74).floor().clamp(3, 10);
+                final columns =
+                    (c.maxWidth / (tvMode ? 82 : 68)).round().clamp(3, 10);
                 return GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -101,7 +93,7 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                     itemCount: end - start,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        mainAxisExtent: 46,
+                        mainAxisExtent: tvMode ? 58 : 48,
                         mainAxisSpacing: 7,
                         crossAxisSpacing: 7),
                     itemBuilder: (_, p) {
@@ -113,10 +105,13 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                           widget.queue.lookup(widget.film, widget.line, i);
                       final downloaded = job?.done == true;
                       return Material(
-                          color: active ? accent : panel,
+                          color:
+                              active ? colors.primary : colors.surfaceContainer,
                           borderRadius: BorderRadius.circular(10),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
+                              focusColor:
+                                  tvMode ? const Color(0xff3577c6) : null,
                               onTap: widget.film.lines[widget.line][i].url
                                           .isEmpty ||
                                       selected != null && downloaded
@@ -136,8 +131,8 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                                             style: TextStyle(
                                                 fontWeight: FontWeight.w600,
                                                 color: active
-                                                    ? canvas
-                                                    : Colors.white)))),
+                                                    ? colors.onPrimary
+                                                    : colors.onSurface)))),
                                 if (job != null)
                                   Positioned(
                                       right: 2,
@@ -150,15 +145,42 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                                                   : Icons.error_outline,
                                           size: 12,
                                           color: active
-                                              ? canvas
+                                              ? colors.onPrimary
                                               : downloaded
-                                                  ? accent
+                                                  ? const Color(0xff00855b)
                                                   : Colors.orange)),
                               ])));
                     });
               })),
     ]);
   }
+
+  Widget episodeHeader() => Row(children: [
+        Flexible(
+            flex: 4,
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('选集  ·  $count', style: heading))),
+        const Spacer(),
+        if (widget.selected == null) ...[
+          const Text('连播', style: small),
+          ListenableBuilder(
+              listenable: widget.queue.lib,
+              builder: (_, __) => Switch.adaptive(
+                  value: widget.queue.lib.autoplay,
+                  onChanged: (value) {
+                    widget.queue.lib.data['autoplay'] = value;
+                    widget.queue.lib.commit();
+                  })),
+        ],
+        TextButton.icon(
+            onPressed: () => setState(() {
+                  reverse = !reverse;
+                  focus();
+                }),
+            icon: const Icon(Icons.swap_vert, size: 18),
+            label: Text(reverse ? '正序' : '倒序'))
+      ]);
 }
 
 Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
@@ -171,6 +193,14 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
       showDragHandle: true,
       builder: (ctx) => StatefulBuilder(builder: (ctx, update) {
             final episodes = film.lines[line];
+            bool canSelect(int i) =>
+                episodes[i].url.isNotEmpty &&
+                queue.lookup(film, line, i)?.done != true;
+            void selectRange(int from, int to) => update(() {
+                  for (int i = from; i <= to; i++) {
+                    if (canSelect(i)) selected.add(i);
+                  }
+                });
             return SafeArea(
                 child: SizedBox(
                     height: MediaQuery.sizeOf(ctx).height * .72,
@@ -184,20 +214,28 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis)),
                             TextButton(
-                                onPressed: () => update(() {
-                                      if (selected.isNotEmpty) {
-                                        selected.clear();
-                                        return;
-                                      }
-                                      for (int i = 0;
-                                          i < episodes.length;
-                                          i++) {
-                                        if (queue.lookup(film, line, i)?.done !=
-                                            true) selected.add(i);
-                                      }
-                                    }),
+                                onPressed: () => selected.isEmpty
+                                    ? selectRange(0, episodes.length - 1)
+                                    : update(selected.clear),
                                 child: Text(selected.isEmpty ? '全选' : '清空'))
                           ]),
+                          if (episodes.length > 1)
+                            Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                    onPressed: () async {
+                                      final range =
+                                          await showDialog<(int, int)>(
+                                              context: ctx,
+                                              builder: (_) => EpisodeRange(
+                                                  episodes.length, current));
+                                      if (range != null && ctx.mounted) {
+                                        selectRange(range.$1, range.$2);
+                                      }
+                                    },
+                                    icon:
+                                        const Icon(Icons.format_list_numbered),
+                                    label: const Text('按范围选择'))),
                           Expanded(
                               child: SingleChildScrollView(
                                   child: EpisodeGrid(
@@ -227,4 +265,67 @@ Future<void> chooseDownloads(BuildContext context, Downloads queue, Film film,
                                   label: Text('缓存选中 ${selected.length} 集'))),
                         ]))));
           }));
+}
+
+class EpisodeRange extends StatefulWidget {
+  final int count, current;
+  const EpisodeRange(this.count, this.current, {super.key});
+  @override
+  State<EpisodeRange> createState() => _EpisodeRangeState();
+}
+
+class _EpisodeRangeState extends State<EpisodeRange> {
+  late String first = '${widget.current + 1}', last = '${widget.count}';
+  String? error;
+  void submit() {
+    final start = int.tryParse(first), end = int.tryParse(last);
+    if (start == null ||
+        end == null ||
+        start < 1 ||
+        end > widget.count ||
+        start > end) {
+      setState(() => error = '请输入 1 到 ${widget.count} 之间的集数，结束集不能小于起始集');
+      return;
+    }
+    Navigator.pop(context, (start - 1, end - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+          title: const Text('按范围选择'),
+          scrollable: true,
+          content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('共 ${widget.count} 集，将跳过已缓存和不可用的剧集。'),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(
+                      child: TextFormField(
+                          initialValue: first,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(labelText: '起始集'),
+                          onChanged: (s) => first = s)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: TextFormField(
+                          initialValue: last,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: '结束集'),
+                          onChanged: (s) => last = s,
+                          onFieldSubmitted: (_) => submit()))
+                ]),
+                if (error != null)
+                  Text(error!,
+                      style:
+                          TextStyle(color: Theme.of(context).colorScheme.error))
+              ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('取消')),
+            FilledButton(onPressed: submit, child: const Text('选中'))
+          ]);
 }

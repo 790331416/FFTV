@@ -4,6 +4,27 @@ import 'common.dart';
 import 'library.dart';
 import 'offline.dart';
 
+Future<void> changeDownloadNetwork(
+    BuildContext context, Downloads q, bool wifi) async {
+  if (!wifi) {
+    final agreed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                title: const Text('允许使用移动流量下载？'),
+                content: const Text('当前排队和自动缓存的剧集都可能使用流量。在线播放不受此开关影响。'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('取消')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('允许下载'))
+                ]));
+    if (agreed != true) return;
+  }
+  q.wifiOnly(wifi);
+}
+
 class Settings extends StatelessWidget {
   final Downloads q;
   const Settings(this.q, {super.key});
@@ -20,13 +41,23 @@ class Settings extends StatelessWidget {
                     child: ListView(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         children: [
-                          SwitchListTile(
+                          const ListTile(title: Text('外观与播放', style: heading)),
+                          SwitchListTile.adaptive(
+                              secondary: const Icon(Icons.dark_mode_outlined),
+                              title: const Text('深色外观'),
+                              value: lib.data['dark'] ?? tvMode,
+                              onChanged: (v) {
+                                lib.data['dark'] = v;
+                                lib.commit();
+                              }),
+                          SwitchListTile.adaptive(
                               title: const Text(
                                   tvMode ? '仅 Wi-Fi 或有线网络下载' : '仅 Wi-Fi 下载'),
                               subtitle: const Text('切到移动网络时暂停下载，在线播放仍可使用流量。'),
                               value: lib.wifi,
-                              onChanged: q.wifiOnly),
-                          SwitchListTile(
+                              onChanged: (v) =>
+                                  changeDownloadNetwork(context, q, v)),
+                          SwitchListTile.adaptive(
                               title: const Text('自动连播'),
                               value: lib.autoplay,
                               onChanged: (v) {
@@ -73,7 +104,24 @@ class Shelf extends StatelessWidget {
   Widget build(BuildContext context) {
     final lib = q.lib;
     return Scaffold(
-        appBar: AppBar(title: Text(favorites ? '我的收藏' : '观看历史')),
+        appBar: AppBar(title: Text(favorites ? '我的收藏' : '观看历史'), actions: [
+          if (!favorites)
+            ListenableBuilder(
+                listenable: lib,
+                builder: (_, __) => TextButton.icon(
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    label: const Text('清空'),
+                    onPressed: lib.history.isEmpty
+                        ? null
+                        : () async {
+                            if (await confirm(
+                                context, '清空全部观看历史？', '会移除所有播放进度，保留收藏和下载文件。',
+                                action: '清空')) {
+                              lib.history.clear();
+                              lib.commit();
+                            }
+                          }))
+        ]),
         body: ListenableBuilder(
             listenable: lib,
             builder: (_, __) {
@@ -103,12 +151,15 @@ class Shelf extends StatelessWidget {
                                         favorites
                                             ? Icons.bookmark_remove_outlined
                                             : Icons.close,
-                                        color: subtle),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant),
                                     onPressed: () async {
                                       if (await confirm(
                                           context,
                                           '移除《${f.title}》？',
-                                          '只移除此条${favorites ? "收藏" : "观看记录"}，保留下载文件。')) {
+                                          '只移除此条${favorites ? "收藏" : "观看记录"}，保留下载文件。',
+                                          action: '移除')) {
                                         (favorites ? lib.saved : lib.history)
                                             .remove(f.key);
                                         lib.commit();
@@ -122,6 +173,20 @@ class Shelf extends StatelessWidget {
 class DownloadList extends StatelessWidget {
   final Downloads q;
   const DownloadList(this.q, {super.key});
+
+  String groupStatus(List<Job> jobs) {
+    final completed = jobs.where((j) => j.done).length;
+    final failed = jobs.where((j) => j.error.isNotEmpty).length;
+    if (completed == jobs.length) return '全部完成  ·  共 $completed 集';
+    final pending = jobs.where((j) => !j.done && j.error.isEmpty);
+    return [
+      '已完成 $completed / ${jobs.length} 集',
+      if (failed > 0) '失败 $failed',
+      if (pending.isNotEmpty)
+        q.status(pending.contains(q.active) ? q.active! : pending.first),
+    ].join('  ·  ');
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: q,
@@ -135,19 +200,40 @@ class DownloadList extends StatelessWidget {
               TextButton.icon(
                   onPressed: () => q.pauseAll(!q.paused),
                   icon: Icon(q.paused ? Icons.play_arrow : Icons.pause),
-                  label: Text(q.paused ? '全部继续' : '全部暂停'))
+                  label: Text(q.paused ? '全部继续' : '全部暂停')),
+              if (groups.isNotEmpty)
+                PopupMenuButton<String>(
+                    tooltip: '下载管理',
+                    itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'clear', child: Text('清空全部下载'))
+                        ],
+                    onSelected: (_) async {
+                      final items = q.jobs.values.toList();
+                      if (await confirm(context, '清空全部下载？',
+                          '将移除 ${groups.length} 部影片的 ${items.length} 个任务和新版缓存文件。旧版缓存仅移除列表记录，保留原文件。',
+                          action: '清空')) {
+                        await q.remove(items);
+                      }
+                    })
             ]),
             body: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 840),
                     child:
                         ListView(padding: const EdgeInsets.all(16), children: [
-                      SwitchListTile(
+                      SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           title: const Text(
                               tvMode ? '仅 Wi-Fi 或有线网络下载' : '仅 Wi-Fi 下载'),
                           value: q.lib.wifi,
-                          onChanged: q.wifiOnly),
+                          onChanged: (v) =>
+                              changeDownloadNetwork(context, q, v)),
+                      if (groups.isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(
+                                '共 ${groups.length} 部  ·  已完成 ${q.jobs.values.where((j) => j.done).length} / ${q.jobs.length} 集',
+                                style: heading)),
                       if (groups.isEmpty)
                         const Blank('在播放页选择「缓存选集」即可下载',
                             icon: Icons.download_for_offline_outlined),
@@ -163,14 +249,16 @@ class DownloadList extends StatelessWidget {
                                 push(context, DownloadGroup(q, j.film))),
                       for (final g in groups.values)
                         Card(
-                            color: panel,
+                            elevation: 0,
+                            color:
+                                Theme.of(context).colorScheme.surfaceContainer,
                             margin: const EdgeInsets.only(top: 12),
                             child: Padding(
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 10),
                                 child: FilmRow(
                                     q.film(g.first),
-                                    '已完成 ${g.where((j) => j.done).length} / ${g.length} 集    失败 ${g.where((j) => j.error.isNotEmpty).length}',
+                                    groupStatus(g),
                                     () => push(context,
                                         DownloadGroup(q, g.first.film)))))
                     ]))));
@@ -228,7 +316,11 @@ class _DownloadGroupState extends State<DownloadGroup> {
                       if (editing)
                         const Padding(
                             padding: EdgeInsets.all(10),
-                            child: Text('上下滑动可连续选中，轻点可单独切换', style: small)),
+                            child: Text(
+                                tvMode
+                                    ? '用方向键移动，按确认键选择或取消'
+                                    : '上下滑动可连续选中，轻点可单独切换',
+                                style: small)),
                       Expanded(
                           child: GestureDetector(
                               onVerticalDragStart: !editing
@@ -314,7 +406,9 @@ class _DownloadGroupState extends State<DownloadGroup> {
                       : () async {
                           if (!await confirm(
                               context,
-                              '删除 ${selection.length} 集？',
+                              selection.length == rows.length
+                                  ? '删除本剧全部 ${rows.length} 集？'
+                                  : '删除 ${selection.length} 集？',
                               '新版离线文件会删除，旧版缓存只移除列表记录并保留原文件。')) return;
                           await q.remove(selection);
                           if (mounted) {
@@ -337,7 +431,7 @@ class _DownloadGroupState extends State<DownloadGroup> {
             ? Checkbox(
                 value: selection.contains(j), onChanged: (_) => toggle(j))
             : Icon(j.done ? Icons.play_circle_outline : Icons.downloading,
-                color: accent),
+                color: Theme.of(context).colorScheme.primary),
         title: Text(
             '${episodeName(film, j.line, j.index)}  ·  线路 ${j.line + 1}',
             maxLines: 1,
@@ -345,7 +439,10 @@ class _DownloadGroupState extends State<DownloadGroup> {
         subtitle: Text(q.status(j),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: j.error.isEmpty ? subtle : Colors.orange)),
+            style: TextStyle(
+                color: j.error.isEmpty
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : Theme.of(context).colorScheme.error)),
         trailing: editing || j.done
             ? null
             : IconButton(
@@ -368,6 +465,23 @@ class _DownloadGroupState extends State<DownloadGroup> {
             ? () => toggle(j)
             : j.done
                 ? () => play(context, q, film, line: j.line, index: j.index)
-                : null);
+                : j.error.isNotEmpty
+                    ? () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                                title: Text('第 ${j.index + 1} 集下载失败'),
+                                content: Text(q.status(j)),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('关闭')),
+                                  FilledButton(
+                                      onPressed: () {
+                                        Navigator.pop(ctx);
+                                        q.change(j, false);
+                                      },
+                                      child: const Text('重试'))
+                                ]))
+                    : null);
   }
 }

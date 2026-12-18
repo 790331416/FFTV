@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fftv/catalog.dart';
 import 'package:fftv/library.dart';
@@ -9,6 +10,7 @@ import 'package:fftv/episodes.dart';
 import 'package:fftv/collection.dart';
 import 'package:fftv/main.dart';
 import 'package:fftv/screen.dart';
+import 'package:fftv/film_details.dart';
 
 Film series([int count = 1240]) => Film('金鹰资源', {
       'vod_name': '测试剧',
@@ -135,6 +137,86 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+  for (final size in [const Size(393, 852), const Size(1194, 834)]) {
+    testWidgets('iOS layout and cellular download confirmation $size',
+        (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      final q = Downloads(Library(Directory.systemTemp));
+      try {
+        await t.pumpWidget(FFTV(q));
+        await t.pump(const Duration(seconds: 6));
+        if (size.width > 1000) {
+          expect(t.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+              isTrue);
+        }
+        await t.tap(find.text('下载').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text(tvMode ? '仅 Wi-Fi 或有线网络下载' : '仅 Wi-Fi 下载').first);
+        await t.pumpAndSettle();
+        expect(find.text('允许使用移动流量下载？'), findsOneWidget);
+        await t.tap(find.text('取消'));
+        await t.pumpAndSettle();
+        expect(q.lib.wifi, isTrue);
+        await t.pumpWidget(const SizedBox.shrink());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        q.dispose();
+      }
+    });
+  }
+  testWidgets('cached detail opens at the right range and needs no network',
+      (t) async {
+    final q = Downloads(Library(Directory.systemTemp));
+    final f = series(120);
+    q.lib.programs[f.key] = f.toJson();
+    q.lib.history[f.key] = {'index': 85, 'line': 0};
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => showFilmDetails(context, q, f),
+                    child: const Text('详情'))))));
+    await t.tap(find.text('详情'));
+    await t.pumpAndSettle();
+    expect(find.text('继续播放 · 第 86 集'), findsOneWidget);
+    expect(find.text('86'), findsOneWidget);
+    await t.tap(find.byTooltip('关闭'));
+    await t.pumpAndSettle();
+    expect(find.text('详情'), findsOneWidget);
+    q.dispose();
+  });
+  testWidgets('range picker validates bounds and excludes completed episodes',
+      (t) async {
+    final q = Downloads(Library(Directory.systemTemp));
+    final f = series(124);
+    final cached = Job(f.key, 0, 40, cacheId(f, 0, 40), true)
+      ..file = 'local.mp4';
+    q.jobs[cached.id] = cached;
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => chooseDownloads(context, q, f, 0, 39),
+                    child: const Text('选择'))))));
+    await t.tap(find.text('选择'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('按范围选择'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextFormField).last, '125');
+    await t.tap(find.text('选中'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('结束集不能'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField).last, '42');
+    await t.tap(find.text('选中'));
+    await t.pumpAndSettle();
+    expect(find.text('缓存选中 2 集'), findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
+    q.dispose();
+  });
   testWidgets('download management keeps deletion off play row', (t) async {
     final q = Downloads(Library(Directory.systemTemp));
     final f = series(6);

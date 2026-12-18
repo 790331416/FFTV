@@ -12,7 +12,7 @@ void VideoPlayerPage::showDownloadSelection()
     dialog.setWindowTitle(tr("缓存选集"));
     dialog.resize(450, 510);
     dialog.setStyleSheet(
-        "QDialog, QListWidget { background: #151922; color: #edf3ff; }"
+        "QDialog, QListWidget { background: #0d1e31; color: #edf3ff; }"
         "QLabel, QCheckBox { color: #dce6f5; background: transparent; }"
         "QCheckBox { min-height: 32px; spacing: 9px; }"
         "QCheckBox::indicator { width: 18px; height: 18px; background: #414c5d; border: 1px solid #9baac0; border-radius: 5px; }"

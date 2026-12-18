@@ -42,7 +42,7 @@
     <widget class="QWidget" name="cardWidget" native="true">
      <property name="styleSheet">
       <string notr="true">QWidget#cardWidget {
-	background: #14171f;
+	background: #0d1e31;
 	border: 1px solid rgba(255,255,255,0.08);
 	border-radius: 16px;
 }</string>
@@ -79,7 +79,7 @@
         </property>
         <property name="styleSheet">
          <string notr="true">QWidget#titleBar {
-	background: #1a1e28;
+	background: #142941;
 	border: none;
 	border-top-left-radius: 16px;
 	border-top-right-radius: 16px;
@@ -201,7 +201,7 @@ QPushButton:hover {
            </property>
            <property name="styleSheet">
             <string notr="true">QLabel {
-	color: #e94560;
+	color: #d93854;
 	font-size: 32px;
 	background: transparent;
 	border: none;
@@ -461,7 +461,7 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
              <string notr="true">QGroupBox {
 	font-size: 14px;
 	font-weight: bold;
-	color: #888;
+	color: #9aacc3;
 	border: 1px solid rgba(255,255,255,0.06);
 	border-radius: 12px;
 	margin-top: 8px;
@@ -472,8 +472,8 @@ QGroupBox::title {
 	subcontrol-origin: margin;
 	left: 16px;
 	padding: 0 8px;
-	background: #14171f;
-	color: #888;
+	background: #0d1e31;
+	color: #9aacc3;
 }</string>
             </property>
             <property name="title">
@@ -547,7 +547,7 @@ QGroupBox::title {
         </property>
         <property name="styleSheet">
          <string notr="true">QWidget#controlBar {
-	background: #1a1e28;
+	background: #142941;
 	border: none;
 	border-top: 1px solid rgba(255,255,255,0.06);
 	border-bottom-left-radius: 16px;
@@ -581,7 +581,7 @@ QGroupBox::title {
            <property name="styleSheet">
             <string notr="true">QPushButton {
 	background: rgba(255,255,255,0.06);
-	color: #888;
+	color: #9aacc3;
 	border: none;
 	border-radius: 17px;
 	padding: 6px 14px;
@@ -636,7 +636,7 @@ QPushButton:hover {
            </property>
            <property name="styleSheet">
             <string notr="true">QPushButton {
-	background: #e94560;
+	background: #d93854;
 	color: white;
 	border: none;
 	border-radius: 17px;
@@ -676,7 +676,7 @@ QPushButton:hover {
            <property name="styleSheet">
             <string notr="true">QPushButton {
 	background: rgba(233,69,96,0.15);
-	color: #e94560;
+	color: #d93854;
 	border: none;
 	border-radius: 17px;
 	padding: 6px 14px;

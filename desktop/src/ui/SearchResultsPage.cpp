@@ -96,13 +96,13 @@ QWidget* SearchResultsPage::createVideoCard(const models::VideoItem& video)
     auto card = new QWidget();
     card->setStyleSheet(
         "QWidget { "
-        "background: #111111; "
-        "border: 1px solid #222222; "
+        "background: #0d1e31; "
+        "border: 1px solid #182f49; "
         "border-radius: 8px; "
         "} "
         "QWidget:hover { "
-        "border-color: #00ccff; "
-        "background: #1a1a1a; "
+        "border-color: #60ccff; "
+        "background: #132840; "
         "}"
     );
     card->setCursor(Qt::PointingHandCursor);
@@ -122,9 +122,9 @@ QWidget* SearchResultsPage::createVideoCard(const models::VideoItem& video)
     coverLabel->setStyleSheet(
         "QLabel { "
         "background: qlineargradient(x1:0, y1:0, x2:1, y2:1, "
-        "stop:0 #1a1a1a, stop:1 #2a2a2a); "
+        "stop:0 #132840, stop:1 #223b57); "
         "border-radius: 8px 0 0 8px; "
-        "color: #555555; "
+        "color: #46637f; "
         "font-size: 12px; "
         "}"
     );
@@ -219,7 +219,7 @@ QWidget* SearchResultsPage::createVideoCard(const models::VideoItem& video)
     if (!video.getRemarks().isEmpty()) {
         auto remarksLabel = new QLabel(video.getRemarks());
         remarksLabel->setStyleSheet(
-            "QLabel { color: #8599b2; font-size: 13px; background: transparent; }"
+            "QLabel { color: #a5bad1; font-size: 13px; background: transparent; }"
         );
         infoLayout->addWidget(remarksLabel);
     }
@@ -232,7 +232,7 @@ QWidget* SearchResultsPage::createVideoCard(const models::VideoItem& video)
         sourceLabel->setStyleSheet(
             "QLabel { "
             "background: rgba(0, 204, 255, 0.15); "
-            "color: #00ccff; "
+            "color: #60ccff; "
             "font-size: 11px; "
             "border-radius: 10px; "
             "padding: 3px 10px; "

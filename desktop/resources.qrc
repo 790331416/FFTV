@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>favicon_64.ico</file>
+        <file>discovery.png</file>
     </qresource>
 </RCC>

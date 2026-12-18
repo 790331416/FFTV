@@ -63,7 +63,7 @@ void HistorySidebar::loadHistoryItems()
         // 显示空状态
         auto emptyLabel = new QLabel("暂无观看记录");
         emptyLabel->setStyleSheet(
-            "QLabel { color: #8599b2; font-size: 16px; background: transparent; border: none; }"
+            "QLabel { color: #a5bad1; font-size: 16px; background: transparent; border: none; }"
         );
         emptyLabel->setAlignment(Qt::AlignCenter);
         emptyLabel->setMinimumHeight(80);
@@ -93,7 +93,7 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     card->setMinimumHeight(100);
     card->setMaximumHeight(110);
     card->setStyleSheet(
-        "QWidget#historyCard { background: #0f3460; border: 2px solid #16213e; border-radius: 10px; }"
+        "QWidget#historyCard { background: #153d66; border: 2px solid #12273d; border-radius: 10px; }"
     );
     card->setObjectName("historyCard");
     card->setCursor(Qt::PointingHandCursor);
@@ -106,7 +106,7 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     auto imageLabel = new QLabel();
     imageLabel->setFixedSize(60, 80);
     imageLabel->setStyleSheet(
-        "QLabel { background: #1a2744; border-radius: 6px; border: none; }"
+        "QLabel { background: #1b426a; border-radius: 6px; border: none; }"
     );
     imageLabel->setAlignment(Qt::AlignCenter);
     imageLabel->setScaledContents(true);
@@ -114,7 +114,7 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     // 默认显示电影图标
     imageLabel->setText("🎬");
     imageLabel->setStyleSheet(
-        "QLabel { background: #1a2744; border-radius: 6px; border: none; color: #8599b2; font-size: 24px; }"
+        "QLabel { background: #1b426a; border-radius: 6px; border: none; color: #a5bad1; font-size: 24px; }"
     );
     
     // 异步加载封面图
@@ -164,7 +164,7 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     }
     auto episodeLabel = new QLabel(episodeText);
     episodeLabel->setStyleSheet(
-        "QLabel { color: #8599b2; font-size: 12px; background: transparent; border: none; }"
+        "QLabel { color: #a5bad1; font-size: 12px; background: transparent; border: none; }"
     );
     infoLayout->addWidget(episodeLabel);
     
@@ -175,8 +175,8 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     double progress = item.getProgressPercentage();
     progressBar->setValue(progress > 0 ? static_cast<int>(progress) : (item.isCompleted() ? 100 : 5));
     progressBar->setStyleSheet(
-        "QProgressBar { border: none; background: #16213e; border-radius: 2px; }"
-        "QProgressBar::chunk { background: #e94560; border-radius: 2px; }"
+        "QProgressBar { border: none; background: #12273d; border-radius: 2px; }"
+        "QProgressBar::chunk { background: #d93854; border-radius: 2px; }"
     );
     infoLayout->addWidget(progressBar);
     
@@ -189,7 +189,7 @@ QWidget* HistorySidebar::createHistoryCard(const HistoryItem& item)
     }
     auto timeLabel = new QLabel(timeText);
     timeLabel->setStyleSheet(
-        "QLabel { color: #e94560; font-size: 11px; background: transparent; border: none; }"
+        "QLabel { color: #d93854; font-size: 11px; background: transparent; border: none; }"
     );
     infoLayout->addWidget(timeLabel);
     

@@ -84,7 +84,7 @@ VideoPlayerPage::VideoPlayerPage(QWidget *parent)
     ui->playPauseButton->setMinimumSize(44, 44);
     ui->playPauseButton->setMaximumSize(44, 44);
     ui->playPauseButton->setStyleSheet(
-        "QPushButton { background: #00ccff; color: white; font-size: 20px; "
+        "QPushButton { background: #60ccff; color: white; font-size: 20px; "
         "border: none; border-radius: 22px; } "
         "QPushButton:hover { background: #00ddff; }"
     );
@@ -93,7 +93,7 @@ VideoPlayerPage::VideoPlayerPage(QWidget *parent)
     m_volumePopup = new QWidget(this);
     m_volumePopup->setFixedSize(40, 140);
     m_volumePopup->setStyleSheet(
-        "QWidget { background: rgba(20,20,20,0.95); border: 1px solid #333; border-radius: 8px; }"
+        "QWidget { background: rgba(20,20,20,0.95); border: 1px solid #284464; border-radius: 8px; }"
     );
     m_volumePopup->hide();
     
@@ -104,7 +104,7 @@ VideoPlayerPage::VideoPlayerPage(QWidget *parent)
     auto* volLabel = new QLabel("100", m_volumePopup);
     volLabel->setObjectName("volLabel");
     volLabel->setAlignment(Qt::AlignCenter);
-    volLabel->setStyleSheet("QLabel { color: #00ccff; font-size: 11px; font-weight: bold; background: transparent; border: none; }");
+    volLabel->setStyleSheet("QLabel { color: #60ccff; font-size: 11px; font-weight: bold; background: transparent; border: none; }");
     popupLayout->addWidget(volLabel);
     
     m_volumeSlider = new QSlider(Qt::Vertical, m_volumePopup);
@@ -112,11 +112,11 @@ VideoPlayerPage::VideoPlayerPage(QWidget *parent)
     m_volumeSlider->setValue(100);
     m_volumeSlider->setFixedHeight(100);
     m_volumeSlider->setStyleSheet(
-        "QSlider::groove:vertical { background: #333; width: 4px; border-radius: 2px; }"
-        "QSlider::handle:vertical { background: #00ccff; height: 12px; margin: 0 -4px; border-radius: 6px; }"
-        "QSlider::handle:vertical:hover { background: #00ffff; }"
-        "QSlider::sub-page:vertical { background: #333; border-radius: 2px; }"
-        "QSlider::add-page:vertical { background: #00ccff; border-radius: 2px; }"
+        "QSlider::groove:vertical { background: #284464; width: 4px; border-radius: 2px; }"
+        "QSlider::handle:vertical { background: #60ccff; height: 12px; margin: 0 -4px; border-radius: 6px; }"
+        "QSlider::handle:vertical:hover { background: #72d6ff; }"
+        "QSlider::sub-page:vertical { background: #284464; border-radius: 2px; }"
+        "QSlider::add-page:vertical { background: #60ccff; border-radius: 2px; }"
     );
     popupLayout->addWidget(m_volumeSlider, 0, Qt::AlignHCenter);
     
@@ -155,7 +155,7 @@ VideoPlayerPage::VideoPlayerPage(QWidget *parent)
     m_spinnerLabel->setFixedSize(56, 56);
     m_spinnerLabel->setAlignment(Qt::AlignCenter);
     m_spinnerLabel->setStyleSheet(
-        "QLabel { color: #00ccff; font-size: 40px; background: transparent; }"
+        "QLabel { color: #60ccff; font-size: 40px; background: transparent; }"
     );
     overlayLayout->addWidget(m_spinnerLabel, 0, Qt::AlignCenter);
     
@@ -632,7 +632,7 @@ void VideoPlayerPage::onSwitchResourceButtonClicked()
     m_sourcePopup->setWindowFlags(Qt::Popup | Qt::FramelessWindowHint);
     m_sourcePopup->setAttribute(Qt::WA_DeleteOnClose);
     m_sourcePopup->setStyleSheet(
-        "QWidget#sourcePopup { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; }"
+        "QWidget#sourcePopup { background: #132840; border: 1px solid #284464; border-radius: 8px; }"
     );
     m_sourcePopup->setObjectName("sourcePopup");
     connect(m_sourcePopup, &QWidget::destroyed, this, [this]() { m_sourcePopup = nullptr; });
@@ -643,7 +643,7 @@ void VideoPlayerPage::onSwitchResourceButtonClicked()
     
     // 标题
     auto* titleLabel = new QLabel("选择播放源");
-    titleLabel->setStyleSheet("QLabel { color: #888; font-size: 11px; padding: 4px 8px 6px; border: none; background: transparent; }");
+    titleLabel->setStyleSheet("QLabel { color: #9aacc3; font-size: 11px; padding: 4px 8px 6px; border: none; background: transparent; }");
     popupLayout->addWidget(titleLabel);
     
     // 存储每行的速度标签，方便后续更新
@@ -664,13 +664,13 @@ void VideoPlayerPage::onSwitchResourceButtonClicked()
         auto* marker = new QLabel(isCurrent ? "▶" : "  ");
         marker->setFixedWidth(18);
         marker->setStyleSheet(QString("QLabel { color: %1; font-size: 12px; border: none; background: transparent; }")
-            .arg(isCurrent ? "#00ccff" : "transparent"));
+            .arg(isCurrent ? "#60ccff" : "transparent"));
         rowLayout->addWidget(marker);
         
         // 源名称
         auto* nameLabel = new QLabel(info.name);
         nameLabel->setStyleSheet(QString("QLabel { color: %1; font-size: 13px; font-weight: %2; border: none; background: transparent; }")
-            .arg(isCurrent ? "#00ccff" : "#e0e0e0")
+            .arg(isCurrent ? "#60ccff" : "#e0e0e0")
             .arg(isCurrent ? "bold" : "normal"));
         rowLayout->addWidget(nameLabel);
         
@@ -684,7 +684,7 @@ void VideoPlayerPage::onSwitchResourceButtonClicked()
         // 速度标签（初始显示测速中...）
         auto* speedLabel = new QLabel("测速中...");
         speedLabel->setObjectName(QString("speed_%1").arg(info.index));
-        speedLabel->setStyleSheet("QLabel { color: #888; font-size: 11px; border: none; background: transparent; }");
+        speedLabel->setStyleSheet("QLabel { color: #9aacc3; font-size: 11px; border: none; background: transparent; }");
         speedLabel->setMinimumWidth(70);
         speedLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         rowLayout->addWidget(speedLabel);
@@ -747,7 +747,7 @@ void VideoPlayerPage::onSwitchResourceButtonClicked()
                 label->setStyleSheet("QLabel { color: #00ff88; font-size: 11px; font-weight: bold; border: none; background: transparent; }");
             } else if (elapsed < 800) {
                 label->setText(QString("✓ %1ms").arg(elapsed));
-                label->setStyleSheet("QLabel { color: #00ccff; font-size: 11px; border: none; background: transparent; }");
+                label->setStyleSheet("QLabel { color: #60ccff; font-size: 11px; border: none; background: transparent; }");
             } else if (elapsed < 2000) {
                 label->setText(QString("● %1ms").arg(elapsed));
                 label->setStyleSheet("QLabel { color: #ffaa00; font-size: 11px; border: none; background: transparent; }");
@@ -878,33 +878,14 @@ void VideoPlayerPage::onPipButtonClicked()
         
         if (!m_pipPinButton) {
             setupPipEye();
-            m_pipPinButton = new QPushButton(this);
-            m_pipPinButton->setFixedSize(32, 32);
             connect(m_pipPinButton, &QPushButton::clicked, this, [this]() {
                 QWidget* top = window();
                 if (!top || !m_pipWindow) return;
                 m_pipPinned = !m_pipPinned;
                 // 保存当前位置和大小
                 QRect savedGeo = top->geometry();
-                if (m_pipPinned) {
-                    top->setWindowFlags(top->windowFlags() | Qt::WindowStaysOnTopHint);
-                    m_pipPinButton->setText("📌");
-                    m_pipPinButton->setStyleSheet(
-                        "QPushButton { background: rgba(0,0,0,0.6); color: #00ccff; "
-                        "border: 1px solid #00ccff; border-radius: 16px; font-size: 16px; }"
-                        "QPushButton:hover { background: rgba(0,204,255,0.3); }"
-                    );
-                    m_pipPinButton->setToolTip("已置顶（点击取消）");
-                } else {
-                    top->setWindowFlags(top->windowFlags() & ~Qt::WindowStaysOnTopHint);
-                    m_pipPinButton->setText("◇");
-                    m_pipPinButton->setStyleSheet(
-                        "QPushButton { background: rgba(0,0,0,0.6); color: #666; "
-                        "border: 1px solid #666; border-radius: 16px; font-size: 16px; }"
-                        "QPushButton:hover { background: rgba(100,100,100,0.3); }"
-                    );
-                    m_pipPinButton->setToolTip("未置顶（点击置顶）");
-                }
+                top->setWindowFlag(Qt::WindowStaysOnTopHint,m_pipPinned);
+                m_pipPinButton->setChecked(m_pipPinned);
                 // 恢复位置和大小后再show
                 top->setGeometry(savedGeo);
                 top->show();
@@ -914,13 +895,7 @@ void VideoPlayerPage::onPipButtonClicked()
                 m_pipPinButton->show();
             });
         }
-        m_pipPinButton->setText("📌");
-        m_pipPinButton->setStyleSheet(
-            "QPushButton { background: rgba(0,0,0,0.6); color: #00ccff; "
-            "border: 1px solid #00ccff; border-radius: 16px; font-size: 16px; }"
-            "QPushButton:hover { background: rgba(0,204,255,0.3); }"
-        );
-        m_pipPinButton->setToolTip("已置顶（点击取消）");
+        m_pipPinButton->setChecked(true);
         positionPipButtons();
         m_pipStillTicks = 0;
         updatePipControls(false);
@@ -1188,7 +1163,7 @@ void VideoPlayerPage::createSidebar()
     m_sidebar = new QWidget(this);
     m_sidebar->setFixedWidth(300);
     m_sidebar->setStyleSheet(
-        "QWidget#episodeSidebar { background: #1a1a1a; border-right: 1px solid #333; }"
+        "QWidget#episodeSidebar { background: #132840; border-right: 1px solid #284464; }"
     );
     m_sidebar->setObjectName("episodeSidebar");
     
@@ -1204,13 +1179,13 @@ void VideoPlayerPage::createSidebar()
     // 分隔线
     auto* sep1 = new QWidget(m_sidebar);
     sep1->setFixedHeight(1);
-    sep1->setStyleSheet("background: #333;");
+    sep1->setStyleSheet("background: #284464;");
     sidebarLayout->addWidget(sep1);
     
     // 资源信息
     ui->resourceLabel->setParent(m_sidebar);
     ui->resourceLabel->setStyleSheet(
-        "QLabel { background: #222; color: #8599b2; padding: 6px 10px; border-radius: 6px; font-size: 12px; }"
+        "QLabel { background: #182f49; color: #a5bad1; padding: 6px 10px; border-radius: 6px; font-size: 12px; }"
     );
     sidebarLayout->addWidget(ui->resourceLabel);
     
@@ -1227,7 +1202,7 @@ void VideoPlayerPage::createSidebar()
     // 分隔线
     auto* sep2 = new QWidget(m_sidebar);
     sep2->setFixedHeight(1);
-    sep2->setStyleSheet("background: #333;");
+    sep2->setStyleSheet("background: #284464;");
     sidebarLayout->addWidget(sep2);
     
     // 集数信息 + 上一集/下一集
@@ -1241,18 +1216,18 @@ void VideoPlayerPage::createSidebar()
     
     ui->prevEpisodeButton->setParent(m_sidebar);
     ui->prevEpisodeButton->setStyleSheet(
-        "QPushButton { background: #222; color: #8599b2; border: 1px solid #333; border-radius: 6px; font-size: 12px; padding: 4px; }"
-        "QPushButton:hover { background: #333; color: white; border-color: white; }"
-        "QPushButton:disabled { color: #444; border-color: #222; }"
+        "QPushButton { background: #182f49; color: #a5bad1; border: 1px solid #284464; border-radius: 6px; font-size: 12px; padding: 4px; }"
+        "QPushButton:hover { background: #284464; color: white; border-color: white; }"
+        "QPushButton:disabled { color: #38526c; border-color: #182f49; }"
     );
     ui->prevEpisodeButton->setFixedHeight(30);
     episodeBtnLayout->addWidget(ui->prevEpisodeButton);
     
     ui->nextEpisodeButton->setParent(m_sidebar);
     ui->nextEpisodeButton->setStyleSheet(
-        "QPushButton { background: #222; color: #8599b2; border: 1px solid #333; border-radius: 6px; font-size: 12px; padding: 4px; }"
-        "QPushButton:hover { background: #333; color: white; border-color: white; }"
-        "QPushButton:disabled { color: #444; border-color: #222; }"
+        "QPushButton { background: #182f49; color: #a5bad1; border: 1px solid #284464; border-radius: 6px; font-size: 12px; padding: 4px; }"
+        "QPushButton:hover { background: #284464; color: white; border-color: white; }"
+        "QPushButton:disabled { color: #38526c; border-color: #182f49; }"
     );
     ui->nextEpisodeButton->setFixedHeight(30);
     episodeBtnLayout->addWidget(ui->nextEpisodeButton);
@@ -1267,7 +1242,7 @@ void VideoPlayerPage::createSidebar()
     // 分隔线
     auto* sep3 = new QWidget(m_sidebar);
     sep3->setFixedHeight(1);
-    sep3->setStyleSheet("background: #333;");
+    sep3->setStyleSheet("background: #284464;");
     sidebarLayout->addWidget(sep3);
     
     // 自动连播 + 倒序 一行
@@ -1278,15 +1253,15 @@ void VideoPlayerPage::createSidebar()
     ui->autoplayCheckbox->setStyleSheet(
         "QCheckBox { color: white; font-size: 12px; spacing: 4px; background: transparent; }"
         "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #8797aa; border-radius: 3px; background: #454e5a; }"
-        "QCheckBox::indicator:checked { background: #00ccff; border-color: #00ccff; }"
+        "QCheckBox::indicator:checked { background: #60ccff; border-color: #60ccff; }"
     );
     optionsLayout->addWidget(ui->autoplayCheckbox);
     
     ui->reverseOrderButton->setParent(m_sidebar);
     ui->reverseOrderButton->setStyleSheet(
-        "QPushButton { background: #222; color: white; border: 1px solid #333; border-radius: 4px; "
+        "QPushButton { background: #182f49; color: white; border: 1px solid #284464; border-radius: 4px; "
         "padding: 4px 8px; font-size: 11px; }"
-        "QPushButton:hover { background: #333; border-color: #00ccff; }"
+        "QPushButton:hover { background: #284464; border-color: #60ccff; }"
     );
     ui->reverseOrderButton->setFixedHeight(28);
     optionsLayout->addWidget(ui->reverseOrderButton);
@@ -1299,8 +1274,8 @@ void VideoPlayerPage::createSidebar()
     
     ui->shareButton->setParent(m_sidebar);
     ui->shareButton->setStyleSheet(
-        "QPushButton { background: #222; color: white; border: 1px solid #333; border-radius: 14px; font-size: 12px; }"
-        "QPushButton:hover { background: #333; border-color: white; }"
+        "QPushButton { background: #182f49; color: white; border: 1px solid #284464; border-radius: 14px; font-size: 12px; }"
+        "QPushButton:hover { background: #284464; border-color: white; }"
     );
     ui->shareButton->setFixedSize(28, 28);
     miscBtnLayout->addWidget(ui->shareButton);

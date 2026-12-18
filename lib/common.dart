@@ -3,24 +3,21 @@ import 'catalog.dart';
 import 'offline.dart';
 import 'player.dart';
 
-const accent = Color(0xff4bd9f4),
-    canvas = Color(0xff0b1019),
-    panel = Color(0xff161e2b),
-    subtle = Color(0xff99a9bf);
+export 'appearance.dart' show accent, sky;
+
 const heading = TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
-const small = TextStyle(color: subtle, fontSize: 13);
+const small = TextStyle(fontSize: 13, fontWeight: FontWeight.w400);
 
 class Brand extends StatelessWidget {
   const Brand({super.key});
   @override
-  Widget build(BuildContext context) => const Text.rich(TextSpan(
-      text: 'FF',
+  Widget build(BuildContext context) => Text('FFTV',
       style: TextStyle(
-          fontSize: 24,
+          fontSize: 26,
           fontWeight: FontWeight.w900,
-          letterSpacing: -1.4,
-          color: Colors.white),
-      children: [TextSpan(text: 'TV', style: TextStyle(color: accent))]));
+          fontStyle: FontStyle.italic,
+          letterSpacing: -1.2,
+          color: Theme.of(context).colorScheme.primary));
 }
 
 Future<T?> push<T>(BuildContext context, Widget page) =>
@@ -45,10 +42,13 @@ class Blank extends StatelessWidget {
       child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: subtle, size: 38),
+            Icon(icon,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 38),
             const SizedBox(height: 12),
             Text(text,
-                style: const TextStyle(color: subtle),
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center),
             if (retry != null)
               TextButton.icon(
@@ -64,10 +64,12 @@ class Poster extends StatelessWidget {
   const Poster(this.f, {super.key, this.width, this.height});
   @override
   Widget build(BuildContext context) {
-    const missing = ColoredBox(
-        color: panel,
+    final missing = ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainer,
         child: Center(
-            child: Icon(Icons.local_movies_outlined, size: 34, color: subtle)));
+            child: Icon(Icons.local_movies_outlined,
+                size: 34,
+                color: Theme.of(context).colorScheme.onSurfaceVariant)));
     return SizedBox(
         width: width,
         height: height,
@@ -118,13 +120,18 @@ class FilmRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
                   Text(film.source,
-                      style: const TextStyle(color: accent, fontSize: 12)),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 12)),
                 ])),
-            trailing ?? const Icon(Icons.chevron_right, color: subtle)
+            trailing ??
+                Icon(Icons.chevron_right,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)
           ])));
 }
 
-Future<bool> confirm(BuildContext c, String title, String content) async =>
+Future<bool> confirm(BuildContext c, String title, String content,
+        {String action = "删除"}) async =>
     await showDialog<bool>(
         context: c,
         builder: (ctx) =>
@@ -134,6 +141,9 @@ Future<bool> confirm(BuildContext c, String title, String content) async =>
                   child: const Text('取消')),
               FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('删除'))
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(ctx).colorScheme.error,
+                      foregroundColor: Theme.of(ctx).colorScheme.onError),
+                  child: Text(action))
             ])) ??
     false;

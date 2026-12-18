@@ -6,10 +6,11 @@
 #include <utility>
 
 namespace {
-class PipEyeButton final : public QPushButton
+class PipToggle final : public QPushButton
 {
 public:
-    explicit PipEyeButton(QWidget* parent) : QPushButton(parent)
+    enum Kind { Eye, Pin };
+    PipToggle(Kind kind, QWidget* parent) : QPushButton(parent), m_kind(kind)
     {
         setFixedSize(32, 32);
         setCheckable(true);
@@ -18,7 +19,8 @@ public:
         setAttribute(Qt::WA_Hover);
     }
 
-protected:
+private:
+    Kind m_kind;
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
@@ -39,6 +41,13 @@ protected:
         const QColor ink(isChecked() ? "#042841" : underMouse() ? "#ffffff" : "#c2cbd6");
         painter.setPen(QPen(ink, 1.65, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter.setBrush(Qt::NoBrush);
+        if (m_kind==Pin) {
+            painter.rotate(35);
+            painter.drawLine(-5,-7,5,-7);
+            painter.drawPolyline(QPolygonF{{-3,-7},{-3,-1},{-6,2},{6,2},{3,-1},{3,-7}});
+            painter.drawLine(0,2,0,9);
+            return;
+        }
         QPainterPath outline;
         outline.moveTo(-10, 0);
         outline.cubicTo(-5, -8.6, 5, -8.6, 10, 0);
@@ -56,7 +65,12 @@ protected:
 
 void VideoPlayerPage::setupPipEye()
 {
-    m_pipEyeButton = new PipEyeButton(this);
+    m_pipPinButton = new PipToggle(PipToggle::Pin,this);
+    m_pipPinButton->setAccessibleName(tr("小窗置顶"));
+    connect(m_pipPinButton,&QPushButton::toggled,this,[this](bool pinned){
+        m_pipPinButton->setToolTip(pinned ? tr("已置顶，点击取消") : tr("点击置顶"));
+    });
+    m_pipEyeButton = new PipToggle(PipToggle::Eye,this);
     m_pipEyeButton->setAccessibleName(tr("鼠标离开时暂停并隐藏小窗"));
     auto updateEye = [this](bool enabled) {
         m_pipEyeButton->setToolTip(enabled ? tr("已开启：移出暂停并隐藏，移回恢复")
@@ -81,7 +95,11 @@ void VideoPlayerPage::layoutVideoTitle()
     const QString episode = m_currentVideo.getEpisodeUrls().size() > 1
         ? tr(" · 第 %1 集").arg(m_currentEpisodeIndex + 1) : QString{};
     if (m_pipWindow) m_pipWindow->setWindowTitle(tr("画中画 - ") + title + episode);
+#ifdef Q_OS_MACOS
+    const int left = m_isFullscreen ? 12 : 180;
+#else
     const int left = m_isFullscreen ? 12 : 108;
+#endif
     const int right = width() - (m_isFullscreen ? 154 : 194);
     const bool compact = right - left < 150;
     const int available = compact ? width() - 16 : right - left;

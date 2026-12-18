@@ -14,7 +14,7 @@
    <string>FFTV - 自由观影</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QMainWindow { background: #0a0a0a; }</string>
+   <string notr="true">QMainWindow { background: #081522; }</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <!-- 历史记录按钮 -->
@@ -31,7 +31,7 @@
      <string>⏱</string>
     </property>
     <property name="styleSheet">
-     <string notr="true">QPushButton { background: #222222; color: white; font-size: 18px; border: 1px solid #333333; border-radius: 8px; } QPushButton:hover { background: #333333; border-color: white; }</string>
+     <string notr="true">QPushButton { background: #182f49; color: white; font-size: 18px; border: 1px solid #284464; border-radius: 8px; } QPushButton:hover { background: #284464; border-color: white; }</string>
     </property>
    </widget>
    
@@ -49,7 +49,7 @@
      <string>⚙</string>
     </property>
     <property name="styleSheet">
-     <string notr="true">QPushButton { background: #222222; color: white; font-size: 18px; border: 1px solid #333333; border-radius: 8px; } QPushButton:hover { background: #333333; border-color: white; }</string>
+     <string notr="true">QPushButton { background: #182f49; color: white; font-size: 18px; border: 1px solid #284464; border-radius: 8px; } QPushButton:hover { background: #284464; border-color: white; }</string>
     </property>
    </widget>
    
@@ -80,7 +80,7 @@
       <string>FFTV</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 36px; font-weight: bold; background: transparent; }</string>
+      <string notr="true">QLabel { color: #60ccff; font-size: 36px; font-weight: bold; background: transparent; }</string>
      </property>
     </widget>
     
@@ -97,7 +97,7 @@
       <string>自由观影，畅享精彩</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { color: #8599b2; font-size: 16px; background: transparent; text-align: center; }</string>
+      <string notr="true">QLabel { color: #a5bad1; font-size: 16px; background: transparent; text-align: center; }</string>
      </property>
     </widget>
    </widget>
@@ -126,7 +126,7 @@
       <string>首页</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: #1a1a2e; color: #00ccff; font-size: 14px; font-weight: bold; border: 1px solid #333333; border-right: none; border-top-left-radius: 25px; border-bottom-left-radius: 25px; border-top-right-radius: 0px; border-bottom-right-radius: 0px; } QPushButton:hover { background: #222244; color: #00eeff; }</string>
+      <string notr="true">QPushButton { background: #132840; color: #60ccff; font-size: 14px; font-weight: bold; border: 1px solid #284464; border-right: none; border-top-left-radius: 25px; border-bottom-left-radius: 25px; border-top-right-radius: 0px; border-bottom-right-radius: 0px; } QPushButton:hover { background: #1e405b; color: #00eeff; }</string>
      </property>
     </widget>
     
@@ -143,7 +143,7 @@
       <string>搜索你喜欢的视频...</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLineEdit { background: #111111; color: white; font-size: 16px; border: 1px solid #333333; border-left: none; border-right: none; border-radius: 0px; padding: 0 20px; } QLineEdit:focus { border-color: #00ccff; }</string>
+      <string notr="true">QLineEdit { background: #0d1e31; color: white; font-size: 16px; border: 1px solid #284464; border-left: none; border-right: none; border-radius: 0px; padding: 0 20px; } QLineEdit:focus { border-color: #60ccff; }</string>
      </property>
     </widget>
     
@@ -160,7 +160,7 @@
       <string>✕</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: #111111; color: #8599b2; font-size: 18px; border: 1px solid #333333; border-left: none; border-right: none; border-radius: 0px; } QPushButton:hover { color: white; }</string>
+      <string notr="true">QPushButton { background: #0d1e31; color: #a5bad1; font-size: 18px; border: 1px solid #284464; border-left: none; border-right: none; border-radius: 0px; } QPushButton:hover { color: white; }</string>
      </property>
     </widget>
     
@@ -177,7 +177,7 @@
       <string>搜索</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: #00ccff; color: #0a0a0a; font-size: 16px; font-weight: bold; border: 1px solid #00ccff; border-left: none; border-top-right-radius: 25px; border-bottom-right-radius: 25px; border-top-left-radius: 0px; border-bottom-left-radius: 0px; } QPushButton:hover { background: #00eeff; border-color: #00eeff; }</string>
+      <string notr="true">QPushButton { background: #60ccff; color: #081522; font-size: 16px; font-weight: bold; border: 1px solid #60ccff; border-left: none; border-top-right-radius: 25px; border-bottom-right-radius: 25px; border-top-left-radius: 0px; border-bottom-left-radius: 0px; } QPushButton:hover { background: #00eeff; border-color: #00eeff; }</string>
      </property>
     </widget>
    </widget>
@@ -247,7 +247,7 @@
        </rect>
       </property>
       <property name="styleSheet">
-       <string notr="true">QWidget { background: #222222; border-radius: 15px; }</string>
+       <string notr="true">QWidget { background: #182f49; border-radius: 15px; }</string>
       </property>
       
       <widget class="QPushButton" name="movieButton">
@@ -263,7 +263,7 @@
         <string>电影</string>
        </property>
        <property name="styleSheet">
-        <string notr="true">QPushButton { background: #ff3c78; color: white; font-size: 12px; border: none; border-radius: 13px; }</string>
+        <string notr="true">QPushButton { background: #0865ed; color: white; font-size: 12px; border: none; border-radius: 13px; }</string>
        </property>
       </widget>
       
@@ -280,7 +280,7 @@
         <string>电视剧</string>
        </property>
        <property name="styleSheet">
-        <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 12px; border: none; border-radius: 13px; } QPushButton:hover { color: white; }</string>
+        <string notr="true">QPushButton { background: transparent; color: #a5bad1; font-size: 12px; border: none; border-radius: 13px; } QPushButton:hover { color: white; }</string>
        </property>
       </widget>
      </widget>
@@ -298,7 +298,7 @@
        <string>换一批</string>
       </property>
       <property name="styleSheet">
-       <string notr="true">QPushButton { background: #ff3c78; color: white; font-size: 14px; border: none; border-radius: 6px; padding: 5px 15px; } QPushButton:hover { background: #ff5c98; }</string>
+       <string notr="true">QPushButton { background: #0865ed; color: white; font-size: 14px; border: none; border-radius: 6px; padding: 5px 15px; } QPushButton:hover { background: #257cfa; }</string>
       </property>
      </widget>
      
@@ -371,7 +371,7 @@
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">QWidget { background: #111111; border-left: 1px solid #333333; }</string>
+     <string notr="true">QWidget { background: #0d1e31; border-left: 1px solid #284464; }</string>
     </property>
     
     <widget class="QLabel" name="settingsTitle">
@@ -390,7 +390,7 @@
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 18px; font-weight: bold; background: transparent; }</string>
+      <string notr="true">QLabel { color: #0865ed; font-size: 18px; font-weight: bold; background: transparent; }</string>
      </property>
     </widget>
     
@@ -407,7 +407,7 @@
       <string>✕</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
+      <string notr="true">QPushButton { background: transparent; color: #a5bad1; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
      </property>
     </widget>
     
@@ -424,7 +424,7 @@
       <string>清除缓存</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+      <string notr="true">QPushButton { background: #0865ed; color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
      </property>
     </widget>
     
@@ -441,7 +441,7 @@
       <string>导出配置</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+      <string notr="true">QPushButton { background: #0865ed; color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
      </property>
     </widget>
    </widget>
@@ -457,7 +457,7 @@
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">QWidget { background: #111111; border-right: 1px solid #333333; }</string>
+     <string notr="true">QWidget { background: #0d1e31; border-right: 1px solid #284464; }</string>
     </property>
     
     <widget class="QPushButton" name="closeHistoryButton">
@@ -473,7 +473,7 @@
       <string>✕</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
+      <string notr="true">QPushButton { background: transparent; color: #a5bad1; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
      </property>
     </widget>
     
@@ -493,7 +493,7 @@
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 18px; font-weight: bold; background: transparent; }</string>
+      <string notr="true">QLabel { color: #0865ed; font-size: 18px; font-weight: bold; background: transparent; }</string>
      </property>
     </widget>
     
@@ -507,7 +507,7 @@
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">QListWidget { background: transparent; border: none; color: white; } QListWidget::item { background: #151515; margin: 5px 0; border-radius: 6px; padding: 10px; } QListWidget::item:hover { background: #222222; }</string>
+      <string notr="true">QListWidget { background: transparent; border: none; color: white; } QListWidget::item { background: #12273d; margin: 5px 0; border-radius: 6px; padding: 10px; } QListWidget::item:hover { background: #182f49; }</string>
      </property>
     </widget>
     
@@ -524,7 +524,7 @@
       <string>清空历史记录</string>
      </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+      <string notr="true">QPushButton { background: #0865ed; color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
      </property>
     </widget>
    </widget>

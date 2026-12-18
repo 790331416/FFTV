@@ -28,8 +28,8 @@ void VideoPlayerPage::setupEpisodeGrid(QVBoxLayout* sidebarLayout)
     m_episodeTabs->setAutoHide(true);
     m_episodeTabs->setDrawBase(false);
     m_episodeTabs->setStyleSheet(
-        "QTabBar::tab { background: #222; color: #ddd; padding: 6px 10px; border-radius: 4px; }"
-        "QTabBar::tab:selected { background: #0080ad; color: white; }"
+        "QTabBar::tab { background: #182f49; color: #ddd; padding: 6px 10px; border-radius: 7px; }"
+        "QTabBar::tab:selected { background: #0865ed; color: white; }"
     );
     sidebarLayout->addWidget(m_episodeTabs);
 
@@ -37,8 +37,8 @@ void VideoPlayerPage::setupEpisodeGrid(QVBoxLayout* sidebarLayout)
     scrollArea->setWidgetResizable(true);
     scrollArea->setStyleSheet(
         "QScrollArea { background: transparent; border: none; }"
-        "QScrollBar:vertical { background: #111; width: 6px; }"
-        "QScrollBar::handle:vertical { background: #444; border-radius: 3px; min-height: 20px; }"
+        "QScrollBar:vertical { background: #0d1e31; width: 6px; }"
+        "QScrollBar::handle:vertical { background: #38526c; border-radius: 3px; min-height: 20px; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
     );
     m_episodeGridContainer = new QWidget;
@@ -101,12 +101,12 @@ void VideoPlayerPage::populateEpisodeGrid(int page)
         button->setCursor(Qt::PointingHandCursor);
         const bool current = index == m_currentEpisodeIndex;
         button->setStyleSheet(current
-            ? "QPushButton { background: #0080ad; color: white; border: none; border-radius: 4px; font-weight: bold; }"
-              "QPushButton:hover { background: #007a99; }"
-            : "QPushButton { background: #222; color: #ccc; border: 1px solid #333; border-radius: 4px; }"
-              "QPushButton:hover { background: #333; color: white; border-color: #00ccff; }");
+            ? "QPushButton { background: #0865ed; color: white; border: none; border-radius: 7px; font-weight: bold; }"
+              "QPushButton:hover { background: #267eff; }"
+            : "QPushButton { background: #182f49; color: #ccc; border: 1px solid #284464; border-radius: 7px; }"
+              "QPushButton:hover { background: #284464; color: white; border-color: #60ccff; }");
         if (cached && !current)
-            button->setStyleSheet("QPushButton { background: #154738; color: #99f4cb; border-radius: 4px; }");
+            button->setStyleSheet("QPushButton { background: #154738; color: #99f4cb; border-radius: 7px; }");
         connect(button, &QPushButton::clicked, this, [this, index] { playEpisode(index); });
         const int offset = pos - start;
         grid->addWidget(button, offset / episodeColumns, offset % episodeColumns);

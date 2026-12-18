@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart' show VideoPlayerValue, Caption;
 import 'catalog.dart';
 import 'common.dart';
 import 'playlist.dart';
+import 'subtitles.dart';
 
 class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   static const channel = MethodChannel('com.ffvideo.fftv/player');
@@ -23,7 +24,7 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
       : super(const VideoPlayerValue.uninitialized());
   bool closed = false, polling = false;
   Timer? timer;
-  String subtitle = '';
+  ExternalSubtitles? external;
   bool pip = false;
   Future<T?> call<T>(String method, [Map<String, dynamic> args = const {}]) =>
       channel.invokeMethod<T>(method, {'id': id, ...args});
@@ -64,7 +65,8 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
         return;
       }
       pip = state['pip'] == true;
-      subtitle = state['subtitle'] ?? '';
+      final subtitle =
+          external?.at(state['position']) ?? state['subtitle'] ?? '';
       final w = (state['width'] as num).toDouble(),
           h = (state['height'] as num).toDouble();
       value = VideoPlayerValue(
@@ -114,6 +116,20 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
     }
   }
 
+  Future<void> importSubtitles(BuildContext context) async {
+    try {
+      final selected = await ExternalSubtitles.pick();
+      if (selected == null || closed) return;
+      await call('select', {'kind': 'text', 'track': -1});
+      external = selected;
+      if (context.mounted) message(context, '已加载外挂字幕，仅本集生效');
+    } on FormatException {
+      if (context.mounted) message(context, '无法解析，请选择 UTF-8 编码的 SRT 或 VTT 字幕');
+    } on PlatformException catch (e) {
+      if (context.mounted) message(context, e.message ?? '无法读取字幕');
+    }
+  }
+
   Future<void> selectTrack(BuildContext context) async {
     final tracks = await call<List>('tracks') ?? [];
     if (!context.mounted) return;
@@ -123,6 +139,16 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
         builder: (ctx) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [
               const ListTile(title: Text('字幕与音轨', style: heading)),
+              ListTile(
+                  leading: const Icon(Icons.attach_file),
+                  title: const Text('加载外挂字幕'),
+                  subtitle: Text(external == null
+                      ? 'SRT / VTT · UTF-8 · 最大 4 MB'
+                      : '已启用 · 点击更换'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    importSubtitles(context);
+                  }),
               for (final kind in ['text', 'audio']) ...[
                 ListTile(
                     leading: Icon(kind == 'text'
@@ -132,11 +158,13 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
                 if (!tracks.any((item) => item['kind'] == kind))
                   const ListTile(title: Text('当前片源未提供可选轨道', style: small)),
                 if (kind == 'text' &&
-                    tracks.any((item) => item['kind'] == kind))
+                    (external != null ||
+                        tracks.any((item) => item['kind'] == kind)))
                   ListTile(
                       title: const Text('关闭字幕'),
                       onTap: () {
                         Navigator.pop(ctx);
+                        external = null;
                         action(context, 'select',
                             args: {'kind': kind, 'track': -1});
                       }),
@@ -148,6 +176,7 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
                           : null,
                       onTap: () {
                         Navigator.pop(ctx);
+                        if (kind == 'text') external = null;
                         action(context, 'select',
                             args: {'kind': kind, 'track': t['track']});
                       })

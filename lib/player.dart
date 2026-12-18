@@ -342,7 +342,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
                           }),
                     const SizedBox(height: 8),
                     Wrap(spacing: 6, children: [
-                      for (final speed in [0.75, 1.0, 1.25, 1.5, 2.0])
+                      for (final speed in speeds)
                         ChoiceChip(
                             label: Text('$speed×'),
                             selected: (prefs['speed'] ?? 1) == speed,
@@ -447,14 +447,70 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
             }))));
   }
 
+  Widget tool(IconData icon, String label, VoidCallback action) => Expanded(
+      child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: action,
+          child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Column(children: [
+                Icon(icon, size: 23),
+                const SizedBox(height: 5),
+                FittedBox(child: Text(label, style: small))
+              ]))));
+
+  static const speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
+
+  Future<void> speedPicker() async {
+    final speed = await showModalBottomSheet<double>(
+        context: context,
+        useSafeArea: true,
+        builder: (ctx) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+              const ListTile(title: Text('播放倍速', style: heading)),
+              for (final speed in speeds)
+                ListTile(
+                    title: Text('$speed×'),
+                    selected: (prefs['speed'] ?? 1) == speed,
+                    trailing: (prefs['speed'] ?? 1) == speed
+                        ? const Icon(Icons.check)
+                        : null,
+                    onTap: () => Navigator.pop(ctx, speed))
+            ])));
+    if (!mounted || speed == null) return;
+    prefs['speed'] = speed;
+    lib.commit();
+    controller?.setPlaybackSpeed(speed);
+  }
+
   Widget details() {
     final config = prefs;
     return ColoredBox(
-        color: canvas,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 42),
             children: [
-              Text(film.title, style: heading),
+              Row(children: [
+                Expanded(child: Text(film.title, style: heading)),
+                if (film.intro.isNotEmpty)
+                  TextButton.icon(
+                      onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          useSafeArea: true,
+                          builder: (_) => SafeArea(
+                                  child: ListView(
+                                      shrinkWrap: true,
+                                      padding: const EdgeInsets.fromLTRB(
+                                          22, 0, 22, 28),
+                                      children: [
+                                    Text(film.title, style: heading),
+                                    const SizedBox(height: 14),
+                                    Text(film.intro,
+                                        style: const TextStyle(height: 1.7))
+                                  ]))),
+                      icon: const Icon(Icons.info_outline, size: 18),
+                      label: const Text('简介'))
+              ]),
               const SizedBox(height: 6),
               Text(
                   [
@@ -464,43 +520,39 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
                     if (episodes.isNotEmpty) episodeName(film, line, index)
                   ].where((s) => s.isNotEmpty).join(' · '),
                   style: small),
-              if (film.intro.isNotEmpty)
-                ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: const Text('剧情简介'),
-                    children: [Text(film.intro, style: small)]),
               if (warning.isNotEmpty)
                 TextButton.icon(
                     onPressed: refresh,
                     icon: const Icon(Icons.refresh),
                     label: Text(warning)),
-              Wrap(spacing: 8, children: [
-                ActionChip(
-                    avatar: Icon(
-                        lib.saved.containsKey(film.key)
-                            ? Icons.bookmark
-                            : Icons.bookmark_outline,
-                        size: 18),
-                    label: Text(lib.saved.containsKey(film.key) ? '已收藏' : '收藏'),
-                    onPressed: () => setState(() => lib.favorite(film))),
+              const SizedBox(height: 12),
+              Row(children: [
+                tool(
+                    lib.saved.containsKey(film.key)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    lib.saved.containsKey(film.key) ? '已收藏' : '收藏',
+                    () => setState(() => lib.favorite(film))),
                 if (episodes.isNotEmpty)
-                  ActionChip(
-                      avatar: const Icon(Icons.download_outlined, size: 18),
-                      label: const Text('缓存选集'),
-                      onPressed: () =>
-                          chooseDownloads(context, q, film, line, index)),
-                ActionChip(
-                    avatar: const Icon(Icons.tune, size: 18),
-                    label: const Text('设置'),
-                    onPressed: options)
+                  tool(Icons.download_outlined, '缓存',
+                      () => chooseDownloads(context, q, film, line, index)),
+                tool(Icons.speed, '倍速', speedPicker),
+                if (controller case final active?)
+                  tool(Icons.subtitles_outlined, '字幕',
+                      () => active.selectTrack(context)),
+                tool(Icons.tune, '设置', options),
               ]),
+              const Divider(height: 24),
               if (episodes.isNotEmpty) ...[
-                SwitchListTile(
+                SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    activeColor: accent,
                     title: Text(config['auto'] == true ? '自动缓存已开启' : '自动缓存已关闭',
                         style: TextStyle(
-                            color: config['auto'] == true ? accent : subtle)),
+                            color: config['auto'] == true
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)),
                     subtitle: const Text('优先下一集，向后最多 100 集', style: small),
                     value: config['auto'] == true,
                     onChanged: (v) {

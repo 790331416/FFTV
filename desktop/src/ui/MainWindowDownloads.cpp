@@ -5,14 +5,10 @@
 
 void MainWindow::setupDownloads()
 {
-    auto* button = new QPushButton(tr("下载管理"), ui->centralwidget);
-    button->setGeometry(70, 40, 90, 44);
-    button->setStyleSheet("QPushButton { background: #202630; color: #dce9f7; border-radius: 8px; }"
-                          "QPushButton:hover { background: #087ba7; color: white; }");
-    button->raise();
-    connect(button, &QPushButton::clicked, this, &MainWindow::openDownloads);
+    m_downloadButton = new QPushButton(tr("我的下载"), ui->centralwidget);
+    connect(m_downloadButton, &QPushButton::clicked, this, &MainWindow::openDownloads);
     connect(m_videoPlayerPage, &VideoPlayerPage::downloadsRequested, this, &MainWindow::openDownloads);
-    connect(m_videoPlayerPage->downloads(), &DownloadQueue::progress, button, &QPushButton::setToolTip);
+    connect(m_videoPlayerPage->downloads(), &DownloadQueue::progress, m_downloadButton, &QPushButton::setToolTip);
 }
 
 void MainWindow::openDownloads()

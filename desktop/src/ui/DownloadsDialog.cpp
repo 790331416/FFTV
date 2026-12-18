@@ -11,21 +11,23 @@ DownloadsDialog::DownloadsDialog(DownloadQueue* queue, QWidget* parent)
     : QDialog(parent), m_queue(queue)
 {
     setWindowTitle(tr("下载管理"));
-    resize(740, 480);
+    resize(860, 550);
     setStyleSheet(
-        "QDialog, QTreeWidget { background: #151922; color: #eff5ff; }"
+        "QDialog, QTreeWidget { background: #0d1e31; color: #eff5ff; }"
         "QLabel { color: #a4dfff; padding: 6px; }"
         "QCheckBox { color: #dce6f5; spacing: 8px; }"
         "QCheckBox::indicator { width: 16px; height: 16px; background: #414c5d; border: 1px solid #9baac0; border-radius: 4px; }"
         "QCheckBox::indicator:checked { background: #00a5ec; }"
-        "QTreeWidget { border: 1px solid #344157; border-radius: 5px; }"
+        "QTreeWidget { border: 1px solid #344157; border-radius: 10px; }"
         "QTreeWidget::item { padding: 8px 3px; }"
-        "QTreeWidget::item:selected { background: #174e70; color: white; }"
-        "QHeaderView::section { background: #202b3e; color: #becde0; border: none; padding: 8px; }"
-        "QPushButton { padding: 8px 14px; border-radius: 5px; color: white; background: #2b3b54; }"
-        "QPushButton:hover, QPushButton:default { background: #0779a7; }"
+        "QTreeWidget::item:selected { background: #1b497b; color: white; }"
+        "QHeaderView::section { background: #132840; color: #becde0; border: none; padding: 8px; }"
+        "QPushButton { padding: 8px 14px; border-radius: 10px; color: white; background: #2b3b54; }"
+        "QPushButton:hover, QPushButton:default { background: #0865ed; }"
         "QPushButton#remove { color: #ffabab; } QPushButton:disabled { color: #8997ac; background: #202631; }");
     auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(20,18,20,18);
+    layout->setSpacing(14);
     m_progress = new QLabel;
     m_progress->setTextFormat(Qt::PlainText);
     auto* header = new QHBoxLayout;

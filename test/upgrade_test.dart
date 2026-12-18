@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,8 +10,24 @@ import 'package:fftv/native_player.dart';
 import 'package:fftv/offline.dart';
 import 'package:fftv/playlist.dart';
 import 'package:fftv/screen.dart';
+import 'package:fftv/subtitles.dart';
 
 void main() {
+  test('external SRT and WebVTT follow playback after seeking', () {
+    for (final file in [
+      '1\n00:00:01,000 --> 00:00:02,000\n第一句\n\n2\n00:00:03,000 --> 00:00:04,000\n第二句\n',
+      'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n第一句\n\n00:00:03.000 --> 00:00:04.000\n第二句\n'
+    ]) {
+      final subtitles = ExternalSubtitles.parse(utf8.encode(file));
+      expect(subtitles.at(0), '');
+      expect(subtitles.at(3100), '第二句');
+      expect(subtitles.at(1000), '第一句');
+      expect(subtitles.at(2000), '');
+    }
+    expect(() => ExternalSubtitles.parse(utf8.encode('no captions')),
+        throwsFormatException);
+  });
+
   test(
       'signed upgrade preserves sparse episodes by exact source, line and index',
       () async {
@@ -123,6 +140,15 @@ void main() {
                 options: () {},
                 previous: null,
                 next: null))));
+    await t.pump();
+    await t.tap(find.byTooltip('锁定画面'));
+    await t.pump();
+    expect(find.byTooltip('暂停'), findsNothing);
+    final n = calls.where((c) => c.method == 'pause').length;
+    await t.tapAt(t.getCenter(find.byType(VideoSurface)));
+    await t.pump();
+    expect(calls.where((c) => c.method == 'pause').length, n);
+    await t.tap(find.byTooltip('解锁画面'));
     await t.pump();
     await t.tap(find.byTooltip('暂停'));
     await t.pump();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'library.dart';
+import 'appearance.dart';
 import 'offline.dart';
 import 'home.dart';
 import 'collection.dart';
@@ -31,40 +32,19 @@ class FFTV extends StatelessWidget {
   const FFTV(this.queue, {super.key});
   @override
   Widget build(BuildContext context) {
-    final scheme =
-        ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark)
-            .copyWith(
-                primary: accent,
-                onPrimary: const Color(0xff002a34),
-                surface: panel,
-                secondaryContainer: const Color(0xff143947),
-                onSecondaryContainer: accent);
-    return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'FFTV',
-        theme: ThemeData(
-            focusColor: tvMode ? const Color(0xff147889) : null,
-            visualDensity: tvMode
-                ? const VisualDensity(horizontal: 2, vertical: 2)
-                : VisualDensity.standard,
-            useMaterial3: true,
-            colorScheme: scheme,
-            scaffoldBackgroundColor: canvas,
-            appBarTheme: const AppBarTheme(
-                backgroundColor: canvas,
-                surfaceTintColor: Colors.transparent,
-                centerTitle: false),
-            navigationBarTheme: const NavigationBarThemeData(
-                backgroundColor: panel, height: 68),
-            dividerColor: Colors.white12,
-            sliderTheme: const SliderThemeData(trackHeight: 3),
-            inputDecorationTheme: InputDecorationTheme(
-                filled: true,
-                fillColor: panel,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(17),
-                    borderSide: BorderSide.none))),
-        home: Shell(queue));
+    final light = fftvTheme(false), dark = fftvTheme(true);
+    return ListenableBuilder(
+        listenable: queue.lib,
+        child: Shell(queue),
+        builder: (_, child) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'FFTV',
+            theme: light,
+            darkTheme: dark,
+            themeMode: (queue.lib.data['dark'] ?? tvMode)
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            home: child));
   }
 }
 
@@ -99,16 +79,20 @@ class _ShellState extends State<Shell> {
 
   static const items = [
     (Icons.explore_outlined, Icons.explore, '发现'),
-    (Icons.bookmarks_outlined, Icons.bookmarks, '收藏'),
+    (Icons.favorite_border, Icons.favorite, '收藏'),
     (Icons.history, Icons.history, '历史'),
     (Icons.download_outlined, Icons.download, '下载'),
-    (Icons.tune, Icons.tune, '设置')
+    (Icons.settings_outlined, Icons.settings, '设置')
   ];
   @override
   Widget build(BuildContext context) {
     final q = widget.q;
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 720 && size.height >= 540;
+    final sidebar = wide &&
+        size.width >= 1024 &&
+        (tvMode || Theme.of(context).platform == TargetPlatform.iOS);
+    final primary = Theme.of(context).colorScheme.primary;
     void select(int i) => setState(() => tab = i);
     final pages = IndexedStack(index: tab, children: [
       Home(q, onTab: select),
@@ -127,7 +111,7 @@ class _ShellState extends State<Shell> {
                     for (final item in items)
                       NavigationDestination(
                           icon: Icon(item.$1),
-                          selectedIcon: Icon(item.$2, color: accent),
+                          selectedIcon: Icon(item.$2, color: primary),
                           label: item.$3)
                   ]),
         body: SafeArea(
@@ -142,14 +126,17 @@ class _ShellState extends State<Shell> {
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Brand()),
                     selectedIndex: tab,
-                    labelType: NavigationRailLabelType.all,
+                    extended: sidebar,
+                    minExtendedWidth: 182,
+                    labelType: sidebar
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
                     onDestinationSelected: select,
-                    backgroundColor: canvas,
                     destinations: [
                       for (final item in items)
                         NavigationRailDestination(
                             icon: Icon(item.$1),
-                            selectedIcon: Icon(item.$2, color: accent),
+                            selectedIcon: Icon(item.$2, color: primary),
                             label: Text(item.$3))
                     ]),
               Expanded(
