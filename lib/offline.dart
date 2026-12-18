@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'catalog.dart';
 import 'library.dart';
+import 'playlist.dart';
 
 String cacheId(Film film, int line, int index) => _jobId(film.key, line, index);
 
@@ -18,6 +20,9 @@ class Job {
   final String id;
   bool manual, paused = false;
   String file = '', error = '';
+  String originalUrl = '';
+  bool originalHls = false;
+  bool get original => originalUrl.isNotEmpty;
   double progress = 0;
   int attempts = 0;
   Job(this.film, this.line, this.index, this.id, this.manual);
@@ -31,12 +36,15 @@ class Job {
         'manual': manual,
         'paused': paused,
         'error': error,
+        'originalUrl': originalUrl,
+        'originalHls': originalHls,
         'file': file
       };
-  bool get done => file.isNotEmpty;
+  bool get done => file.isNotEmpty || original;
 }
 
 class Downloads extends ChangeNotifier {
+  static const background = MethodChannel('com.ffvideo.fftv/background');
   final Library lib;
   Downloads(this.lib);
   final jobs = <String, Job>{};
@@ -61,12 +69,17 @@ class Downloads extends ChangeNotifier {
   void restore() {
     for (final Json row in lib.data['downloads'] ?? []) {
       final job = Job.read(row)
+        ..originalUrl = row['originalUrl'] ?? ''
+        ..originalHls = row['originalHls'] ?? false
         ..paused = row['paused']
         ..file = row['file']
         ..error = row['error'];
       if (job.id != _jobId(job.film, job.line, job.index)) continue;
       if (job.error.endsWith('稍后重试')) job.error = '';
-      if (job.done && !File('${dir(job).path}/${job.file}').existsSync()) {
+      if (job.done &&
+          !job.original &&
+          job.file != 'apple' &&
+          !File('${dir(job).path}/${job.file}').existsSync()) {
         job.file = '';
         job.error = '文件已丢失';
       }
@@ -93,6 +106,9 @@ class Downloads extends ChangeNotifier {
   void _stop() {
     if (active != null) {
       _interrupted = true;
+      if (Platform.isIOS) {
+        background.invokeMethod<void>('cancel', {'id': active!.id});
+      }
       _client?.close(force: true);
     }
   }
@@ -132,6 +148,7 @@ class Downloads extends ChangeNotifier {
     lib.programs[f.key] = f.toJson();
     final ids = <String>[];
     for (final i in indices) {
+      if (f.lines[line][i].url.isEmpty) continue;
       final id = cacheId(f, line, i);
       final job = jobs.putIfAbsent(id, () => Job(f.key, line, i, id, !auto));
       if (!auto) {
@@ -166,6 +183,9 @@ class Downloads extends ChangeNotifier {
     for (final j in selection.toList()) {
       if (active == j) _stop();
       jobs.remove(j.id);
+      if (Platform.isIOS) {
+        await background.invokeMethod<void>('delete', {'id': j.id});
+      }
       final d = dir(j);
       if (await d.exists()) await d.delete(recursive: true);
     }
@@ -174,6 +194,7 @@ class Downloads extends ChangeNotifier {
   }
 
   String status(Job j) {
+    if (j.original) return '旧版缓存 · 只读';
     if (j.done) return '已缓存';
     if (j.error.isNotEmpty) return j.error;
     if (j.paused || paused) return '已暂停';
@@ -200,20 +221,25 @@ class Downloads extends ChangeNotifier {
       final f = film(j);
       final url = await mediaUrl(f.lines[j.line][j.index].url, client: client);
       if (_interrupted) return;
+      if (Platform.isIOS) {
+        await _appleSave(j, url, f.title);
+        return;
+      }
       final d = dir(j);
       await d.create(recursive: true);
       if (_interrupted) return;
       final path = await saveMedia(client, url, d, (v) {
         j.progress = v;
         notifyListeners();
-      });
+      }, filter: lib.data['filter'] != false);
       if (!_interrupted) j.file = path;
     } catch (e) {
       if (!_interrupted) {
-        j.error = errorLabel(e);
+        j.error = e is PlatformException ? e.message ?? '下载失败' : errorLabel(e);
         if (++j.attempts <= 2 &&
             (e is TimeoutException ||
                 e is SocketException ||
+                e is PlatformException ||
                 e is HttpException)) {
           final reason = j.error;
           j.error = '$reason · 稍后重试';
@@ -235,8 +261,40 @@ class Downloads extends ChangeNotifier {
     }
   }
 
+  Future<void> _appleSave(Job j, Uri url, String title) async {
+    final timer = Timer.periodic(const Duration(seconds: 1), (_) async {
+      final value =
+          await background.invokeMethod<double>('progress', {'id': j.id});
+      if (active == j && value != null) {
+        j.progress = value;
+        notifyListeners();
+      }
+    });
+    try {
+      await background.invokeMethod<bool>('save', {
+        'id': j.id,
+        'url': url.toString(),
+        'wifi': lib.wifi,
+        'title': '$title · 第 ${j.index + 1} 集'
+      });
+      if (!_interrupted) j.file = 'apple';
+    } finally {
+      timer.cancel();
+    }
+  }
+
   Future<Uri?> local(Job? job) async {
     if (job == null || !job.done) return null;
+    if (job.file == 'apple') {
+      final path =
+          await background.invokeMethod<String>('file', {'id': job.id});
+      if (path != null) return Uri.parse(path);
+      job.file = '';
+      job.error = '系统缓存已失效，请重新下载';
+      _save();
+      return null;
+    }
+    if (job.original) return Uri.parse(job.originalUrl);
     final path = File('${dir(job).path}/${job.file}');
     if (!await path.exists()) return null;
     if (job.file != 'index.m3u8') return path.uri;
@@ -317,8 +375,9 @@ Future<void> _saveFile(HttpClientResponse res, File out,
   await tmp.rename(out.path);
 }
 
-Future<String> saveMedia(HttpClient client, Uri url, Directory dir,
-    ValueChanged<double> update) async {
+Future<String> saveMedia(
+    HttpClient client, Uri url, Directory dir, ValueChanged<double> update,
+    {bool filter = true}) async {
   for (int depth = 0; depth < 4; depth++) {
     final res = await _get(client, url);
     for (final redirect in res.redirects) {
@@ -336,10 +395,11 @@ Future<String> saveMedia(HttpClient client, Uri url, Directory dir,
       await _saveFile(res, File('${dir.path}/video.$ext'), update);
       return 'video.$ext';
     }
-    final body = await utf8.decoder
+    final raw = await utf8.decoder
         .bind(res)
         .join()
         .timeout(const Duration(seconds: 18));
+    final body = filter ? filterPlaylist(raw, url) : raw;
     final lines =
         const LineSplitter().convert(body).map((s) => s.trim()).toList();
     if (!body.trimLeft().startsWith('#EXTM3U')) throw const FormatException();

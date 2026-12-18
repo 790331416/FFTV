@@ -14,6 +14,7 @@ import androidx.media3.common.*
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.*
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -31,6 +32,7 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
     PlatformViewFactory(StandardMessageCodec.INSTANCE), MethodChannel.MethodCallHandler {
     private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "com.ffvideo.fftv/player")
     private val players = mutableMapOf<Int, Session>()
+    private val original = OriginalLibrary(host.applicationContext)
 
     init {
         channel.setMethodCallHandler(this)
@@ -54,10 +56,20 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
     }
 
     override fun onMethodCall(call: MethodCall, reply: MethodChannel.Result) {
+        if(call.method=="original") {
+            if(host.packageName!="com.ffvideo.app")return reply.success(emptyList<Any>())
+            Thread {
+                val result=runCatching { original.read() }
+                host.runOnUiThread {
+                    result.fold({reply.success(it)},{reply.error("migration","旧版索引无法读取，原文件已保留",null)})
+                }
+            }.start()
+            return
+        }
         val id = call.argument<Int>("id")!!
         try {
             when (call.method) {
-                "create" -> players[id] = Session(host, call)
+                "create" -> players[id] = Session(host, call, original)
                 "dispose" -> players.remove(id)?.release()
                 "pip" -> {
                     val size = players.getValue(id).player.videoSize
@@ -119,7 +131,7 @@ class PlayerBridge(private val host: Activity, engine: FlutterEngine) :
 }
 
 @UnstableApi
-private class Session(private val host: Activity, call: MethodCall) : Player.Listener {
+private class Session(private val host: Activity, call: MethodCall, original: OriginalLibrary) : Player.Listener {
     var surface: TextureView? = null
     private var software = call.argument<Boolean>("software")==true
     private var subtitle = ""
@@ -136,11 +148,15 @@ private class Session(private val host: Activity, call: MethodCall) : Player.Lis
             .setAllowVideoMixedMimeTypeAdaptiveness(false)
             .setForceHighestSupportedBitrate(call.argument<Boolean>("sharp")==true))
         val http = DefaultHttpDataSource.Factory().setUserAgent(call.argument("agent"))
-        val source = DefaultMediaSourceFactory(DefaultDataSource.Factory(host,http))
+        val legacy = call.argument<Boolean>("original")==true
+        val factory = if(legacy) DataSource.Factory { CachedSpanSource(original) } else DefaultDataSource.Factory(host,http)
+        val source = DefaultMediaSourceFactory(factory)
         player = ExoPlayer.Builder(host,renderer).setTrackSelector(selector).setMediaSourceFactory(source)
             .setHandleAudioBecomingNoisy(true).setAudioAttributes(AudioAttributes.DEFAULT,true).build()
         player.addListener(this)
-        player.setMediaItem(MediaItem.fromUri(call.argument<String>("url")!!))
+        val media=MediaItem.Builder().setUri(call.argument<String>("url")!!)
+        if (call.argument<Boolean>("hls")==true) media.setMimeType(MimeTypes.APPLICATION_M3U8)
+        player.setMediaItem(media.build())
         player.prepare()
     }
     override fun onCues(cues: CueGroup) {

@@ -92,7 +92,9 @@ class _HomeState extends State<Home> {
                                 tooltip: '追剧收藏',
                                 onPressed: () => widget.onTab?.call(1),
                                 icon: const Icon(Icons.favorite_border)),
-                            const Brand(),
+                            const Flexible(
+                                child: FittedBox(
+                                    fit: BoxFit.scaleDown, child: Brand())),
                             IconButton(
                                 tooltip: '缓存列表',
                                 onPressed: () => widget.onTab?.call(3),

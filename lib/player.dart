@@ -36,7 +36,10 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   int resume = 0;
   Uri? online;
   Json get prefs => lib.config(film);
-  List<Episode> get episodes => film.lines.isEmpty ? [] : film.lines[line];
+  List<Episode> get episodes =>
+      line >= film.lines.length ? [] : film.lines[line];
+  bool get hasCurrent =>
+      index < episodes.length && episodes[index].url.isNotEmpty;
   String get label => episodes.isEmpty
       ? film.title
       : '${film.title} · ${episodeName(film, line, index)}';
@@ -53,9 +56,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     if (line == rec?['line'] && index == rec?['index']) {
       resume = rec['position'];
     }
-    if (film.lines.isNotEmpty) {
-      line = line.clamp(0, film.lines.length - 1);
-      index = index.clamp(0, episodes.length - 1);
+    if (hasCurrent) {
       open(line, index, from: resume);
     }
     refresh();
@@ -65,20 +66,22 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     try {
       final detail = await lib.api.detail(film);
       if (!mounted) return;
-      final needOpen = film.lines.isEmpty;
+      final needOpen = !hasCurrent;
+      final importing = film.data.containsKey('originalLines');
       final unavailable = q.jobs.values.where((j) => j.film == film.key).any(
           (j) =>
               j.line >= detail.lines.length ||
               j.index >= detail.lines[j.line].length ||
-              detail.lines[j.line][j.index].name !=
-                  film.lines[j.line][j.index].name);
+              !importing &&
+                  detail.lines[j.line][j.index].name !=
+                      film.lines[j.line][j.index].name);
       if (unavailable ||
           !needOpen &&
               (line >= detail.lines.length ||
                   index >= detail.lines[line].length ||
-                  detail.lines[line][index].name != episodes[index].name)) {
-        setState(() => warning = '来源的剧集顺序有变化，已保留本地选集');
-        return;
+                  !importing &&
+                      detail.lines[line][index].name != episodes[index].name)) {
+        throw StateError('来源的剧集顺序有变化，已保留本地选集');
       }
       final changed =
           !needOpen && detail.lines[line][index].url != episodes[index].url;
@@ -93,9 +96,13 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        if (film.lines.isEmpty) {
+        if (!hasCurrent) {
           error = errorLabel(e);
           loading = false;
+          if (film.lines.isNotEmpty) {
+            line = line.clamp(0, film.lines.length - 1);
+            index = index.clamp(0, episodes.length - 1);
+          }
         } else {
           warning = '选集刷新失败，保留本地列表';
         }
@@ -128,16 +135,22 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     if (!mounted || token != epoch) return;
     final job = q.lookup(film, l, i);
     final url = episodes[i].url;
-    for (final useFile in [
-      if (!forceOnline && job?.done == true) true,
-      false
+    final filtering =
+        lib.data['filter'] != false && url.toLowerCase().contains('.m3u8');
+    for (final (cached, filtered) in [
+      if (!forceOnline && job?.done == true) (true, false),
+      if (filtering) (false, true),
+      (false, false)
     ]) {
       NativePlayer? next;
       try {
-        final uri = useFile ? await q.local(job) : await mediaUrl(url);
+        final uri = cached ? await q.local(job) : await mediaUrl(url);
         if (!mounted || token != epoch) return;
         if (uri == null) continue;
         next = NativePlayer(uri,
+            original: cached && job?.original == true,
+            hls: cached && job?.originalHls == true,
+            filter: filtered,
             sharp: lib.data['sharp'] != false && q.unmetered,
             compatible: lib.data['software'] == true);
         await next.initialize().timeout(const Duration(seconds: 20));
@@ -162,15 +175,16 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         next.addListener(tick);
         setState(() {
           loading = false;
-          offline = useFile;
-          online = useFile ? null : uri;
+          offline = cached;
+          online = cached ? null : uri;
         });
         tick();
         return;
       } catch (e) {
         await next?.close();
         if (!mounted || token != epoch) return;
-        if (useFile) {
+        if (filtered) continue;
+        if (cached) {
           setState(() => warning = '缓存无法打开，正在尝试在线播放');
           continue;
         }
@@ -196,7 +210,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     final c = controller;
     if (c == null || playingNext) return;
     final v = c.value;
-    if (pip != c.pip) setState(() => pip = c.pip);
+    if (Platform.isAndroid && pip != c.pip) setState(() => pip = c.pip);
     if (v.hasError) {
       if (error.isEmpty) {
         setState(() {
@@ -373,7 +387,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   }
 
   void retry() {
-    if (episodes.isEmpty) {
+    if (!hasCurrent) {
       setState(() {
         loading = true;
         error = '';
@@ -392,7 +406,8 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     final screen = VideoSurface(
         controller: controller,
         title: film.title,
-        episode: episodes.isEmpty ? '' : episodeName(film, line, index),
+        episode:
+            !hasCurrent ? '第 ${index + 1} 集' : episodeName(film, line, index),
         fullscreen: fullscreen,
         expand: prefs['fill'] == true,
         loading: loading,

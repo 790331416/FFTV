@@ -6,6 +6,7 @@ import 'home.dart';
 import 'collection.dart';
 import 'common.dart';
 import 'notice.dart';
+import 'migration.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,7 @@ Future<void> main() async {
     final library = Library(await getApplicationSupportDirectory())..load();
     final queue = Downloads(library);
     await queue.start();
+    await importOriginal(queue);
     runApp(FFTV(queue));
   } catch (e) {
     runApp(const MaterialApp(
@@ -129,7 +131,7 @@ class _ShellState extends State<Shell> {
                           label: item.$3)
                   ]),
         body: SafeArea(
-            minimum: tvMode
+            minimum: tvMode && size.width >= 600
                 ? const EdgeInsets.symmetric(horizontal: 24, vertical: 14)
                 : EdgeInsets.zero,
             bottom: wide,

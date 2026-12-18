@@ -1,50 +1,50 @@
-# FFTV Mobile 1.0.0
+# FFTV 1.1.0
 
-Flutter 手机和平板客户端，共用 Dart 业务代码。Android 包名和 iOS Bundle ID 均为 `com.ffvideo.fftv`。旧 Android 应用为 `com.ffvideo.app`，两个应用的数据库、历史和缓存互相独立。要保留旧缓存，请保留原应用及其数据。
+Android 手机、平板与 Android TV 共用 Flutter 业务代码和 Media3 播放器。iPhone 与 iPad 共用一个 Flutter 应用，使用 AVPlayer。Windows 和 macOS 沿用 Qt 6 与 libmpv，源码位于发行仓库的 desktop 目录。
+
+## 下载与安装
+
+| 文件 | 平台 | 说明 |
+| --- | --- | --- |
+| FFTV-1.1.0-Android.apk | Android 手机、平板 | Android 10 及以上，包名 com.ffvideo.fftv |
+| FFTV-1.1.0-Android-TV.apk | Android TV、安卓盒子 | Android 10 及以上，包名 com.ffvideo.fftv.tv，支持电视桌面入口和遥控器 |
+| FFTV-1.1.0-iOS-unsigned.ipa | iPhone、iPad | ARM64 无签名构建，安装前需要签名 |
+| FFTV-1.1.0-Windows-x64.exe | Windows x64 | 包含 Qt、播放器和下载依赖的安装程序 |
+| FFTV-1.1.0-macOS-arm64.dmg | Apple Silicon Mac | 使用本地签名，未做开发者签名和公证 |
+
+Android 云端试用包使用临时调试证书，不能保证与其他构建的签名相同。已有缓存时不要通过卸载应用解决签名不一致。公开试用包与原版 com.ffvideo.app 各自保存数据。
+
+## 功能
+
+- 按来源和影片 ID 识别节目。历史、收藏、继续观看、按线路选集、每 40 集水平分组，平板横屏左右分栏。
+- 移动版点画面中央播放或暂停，双击两侧快退或快进 10 秒。播放设置提供字幕和音轨选择、截图、系统画中画、倍速、定时暂停、片头片尾和广告过滤。字幕、音轨、截图及投屏受节目和设备支持情况影响。
+- 安卓优先使用 Wi-Fi 高清轨道，解码失败时可回退，提供兼容解码开关。电视支持有线网络。电视遥控器可使用确认、方向、返回、播放暂停和上下集媒体键。
+- 默认仅 Wi-Fi 下载。Android 通知可打开对应剧集，iOS 使用系统后台会话。已完成的缓存优先播放并并行更新选集。自动下载最多排入后续 100 集，下一集优先，然后是窗口末集。播放到一半时窗口向前移动。
+- 桌面端单击画面暂停，双击或按 F 切换全屏，Esc 还原。小窗支持自由拖动、缩放和置顶，开启图钉左侧的眼睛后移出暂停隐藏，移回恢复。
+- 只使用你有权访问和缓存的内容。外部来源可用性会变化。
 
 ## 构建
 
-本次使用 Flutter 3.24.5、Dart 3.5.4、JDK 17、Android SDK 35。项目使用 Gradle Wrapper 和锁定的 Dart 依赖。在 mobile 目录执行
+采用 Flutter 3.24.5、Dart 3.5.4、JDK 17、Android SDK 35。根目录执行以下检查。
 
 ```sh
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release --no-shrink --target-platform=android-arm,android-arm64,android-x64
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub lib test
+flutter test --no-pub
+flutter test --no-pub --dart-define=TV=true
+flutter build apk --release --no-shrink --no-pub --flavor mobile
+flutter build apk --release --no-shrink --no-pub --flavor tv --dart-define=TV=true
 ```
 
-本地 Android 试用包使用调试证书签名。上架前需配置发布签名。原生 Android 版保持原构建方式。
+iOS 在 macOS 上使用 Xcode 16、CocoaPods 和 Flutter，执行 `flutter build ios --no-codesign --release --no-pub`。签名分发需在 Runner 工程配置团队、证书和描述文件。
 
-在装有 Flutter、Xcode、CocoaPods 的 Mac 上执行
+桌面端使用 CMake、Qt 6、libmpv 和 FFmpeg。Windows 云构建通过 MSYS2 UCRT64 和 Inno Setup 6 生成安装程序。Mac 通过 Homebrew、macdeployqt 和 hdiutil 生成映像。完整命令见 .github/workflows/ios.yml 与 desktop/packaging。
 
-```sh
-flutter pub get
-cd ios
-pod install
-cd ..
-flutter build ios --no-codesign
-open ios/Runner.xcworkspace
-```
+## 验证范围
 
-在 Xcode 中为 Runner 选择可用的开发团队并确认 Bundle ID，再在 iPhone 和 iPad 上运行。分发前先配置签名和证书，再执行 `flutter build ipa --release`。Windows 上仅检查了项目配置和插件注册，未编译、签名或运行 iOS 应用。
+自动化检查包含缓存窗口、Wi-Fi 限制、来源隔离、历史恢复、旧缓存索引、长剧集横向分组、下载多选、广告清单、HLS 续传和遥控按键。旧版文件读取需要原签名和原包名。正常手机包和电视包均不读取其他应用的私有文件。
 
-## 功能与边界
-
-- 发现、选源、搜索、详情、历史和收藏使用同一套代码。影片按来源和站内 ID 识别，缓存进一步区分线路和剧集。
-- 播放页上方显示片名和集数。点中间播放或暂停，双击左右区域快退或快进 10 秒。每 40 集一组，横向选择分组。可设置倍速、跳片头片尾、连播、定时暂停和画面铺满。横屏平板支持视频和选集并排。
-- 下载管理默认仅 Wi-Fi，可单集暂停、全部暂停、失败重试、滑动多选删除。自动缓存默认关闭，开启后最多排入后续 100 集，优先下一集再优先窗口末集，当前集过半后窗口向前移动。已经下载的集不会因窗口移动而被删除。
-- 优先打开本机缓存，同步刷新来源详情。支持常规文件和点播 HLS，清单不变时复用已完成分段。直播、独立音轨、按字节范围取片以及 SAMPLE-AES 暂不支持离线。文件型下载中断后会重新下载该文件。
-- Android 提供前台下载通知和按剧集跳转。传输仍运行在 Flutter 进程中，应用被强制关闭后需重开恢复队列。iOS 尚无原生后台下载调度。安卓投屏使用 DLNA 直链，电视需能访问该链接。iOS 使用系统 AirPlay 选择器。
-- 当前版尚未迁移旧版的广告分片识别、字幕轨道选择、截图、系统画中画和旧缓存导入。第三方来源、硬件解码、投屏、通知跳转和网络切换需按设备实测。
-
-## 检查
-
-`test/mobile_test.dart` 覆盖来源隔离、自动缓存、Wi-Fi 策略、历史恢复、五种屏幕尺寸的导航和选集、下载多选。运行 `test/offline_test.dart` 时可额外设置环境变量 `FFTV_HLS_FIXTURE` 和 `FFTV_FFPROBE`。样片目录包含 high.m3u8、0.ts、1.ts，FFprobe 路径指向本地可执行文件。测试会模拟第二段失败、续传，停掉源站后用本地地址读取，不会访问已安装应用的缓存。
-
-## 真机验收
-
-1. 打开首页，搜索一部长剧。核对片名与集数，滑动分组切集、手动暂停和续播，再切换横竖屏。
-2. 在 Wi-Fi 下下载两集，检查 Android 通知的片名、集数和进度。点通知进入对应下载分组。切换移动网络后，确认默认策略下下载停住。
-3. 关网重开，分别从历史、下载分组进入同一集。验证本地播放、拖动进度、下一集及返回路径。
-4. 在同一局域网验证投屏。仅从下载管理中删除本次创建的测试条目。
-
+- HLS 过滤基于标志、分段路径和时长精度。保留直播、加密和字节范围清单。未复刻原生安卓版的全部编码指纹探针。iOS 原生后台下载交给系统处理原始清单。
+- 安卓下载随应用进程运行，强制关闭应用后需重新打开恢复队列。iOS 后台会话由系统调度。直播、独立音轨与部分受保护内容的离线能力有限。
+- Windows 和 Mac 是独立的 Qt 客户端。移动端和桌面端交互、播放引擎和数据格式有差异。
+- 构建成功不代表在每种设备上完成实测。签名后请核对横竖屏、实际解码、字幕、投屏、画中画、截图、断网续播、后台任务与通知跳转。

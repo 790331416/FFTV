@@ -117,7 +117,9 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                           borderRadius: BorderRadius.circular(10),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
-                              onTap: selected != null && downloaded
+                              onTap: widget.film.lines[widget.line][i].url
+                                          .isEmpty ||
+                                      selected != null && downloaded
                                   ? null
                                   : () => widget.choose(i),
                               child: Stack(children: [

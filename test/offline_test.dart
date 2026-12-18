@@ -1,3 +1,4 @@
+import 'package:fftv/playlist.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -106,6 +107,29 @@ void main() {
       await origin.close(force: true);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       await root.delete(recursive: true);
+    }
+  });
+  test(
+      'playlist URLs resolve against the right child playlist and unknown paths cannot proxy',
+      () async {
+    final origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final host = 'http://127.0.0.1:${origin.port}';
+    origin.listen((req) async {
+      req.response.write(req.uri.path == '/root.m3u8'
+          ? '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\nsub/video.m3u8\n'
+          : '#EXTM3U\n#EXTINF:5,\n01.ts\n#EXT-X-ENDLIST\n');
+      await req.response.close();
+    });
+    final session = PlaylistSession();
+    try {
+      final local = await session.start(Uri.parse('$host/root.m3u8'));
+      final child = Uri.parse((await fetch(local)).trim().split('\n').last);
+      expect(await fetch(child), contains('$host/sub/01.ts'));
+      await expectLater(fetch(local.resolve('/not-registered')),
+          throwsA(isA<HttpException>()));
+    } finally {
+      session.close();
+      await origin.close(force: true);
     }
   });
 }

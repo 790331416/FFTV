@@ -5,14 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart' show VideoPlayerValue, Caption;
 import 'catalog.dart';
 import 'common.dart';
+import 'playlist.dart';
 
 class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   static const channel = MethodChannel('com.ffvideo.fftv/player');
   static int sequence = 0;
   final int id = ++sequence;
   final Uri url;
-  final bool sharp, compatible;
-  NativePlayer(this.url, {required this.sharp, required this.compatible})
+  final bool sharp, compatible, original, hls, filter;
+  final playlist = PlaylistSession();
+  NativePlayer(this.url,
+      {required this.sharp,
+      required this.compatible,
+      this.original = false,
+      this.hls = false,
+      this.filter = false})
       : super(const VideoPlayerValue.uninitialized());
   bool closed = false, polling = false;
   Timer? timer;
@@ -21,8 +28,13 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   Future<T?> call<T>(String method, [Map<String, dynamic> args = const {}]) =>
       channel.invokeMethod<T>(method, {'id': id, ...args});
   Future<void> initialize() async {
+    final playUrl = filter && url.path.toLowerCase().endsWith('.m3u8')
+        ? await playlist.start(url)
+        : url;
     await call('create', {
-      'url': url.toString(),
+      'url': playUrl.toString(),
+      'original': original,
+      'hls': hls || url.path.toLowerCase().endsWith('.m3u8'),
       'sharp': sharp,
       'software': compatible,
       'agent': agent
@@ -87,6 +99,7 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
     if (closed) return;
     closed = true;
     timer?.cancel();
+    playlist.close();
     await call('dispose');
     super.dispose();
   }

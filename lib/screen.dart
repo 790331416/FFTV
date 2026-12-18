@@ -234,11 +234,16 @@ class _VideoSurfaceState extends State<VideoSurface> {
 
   List<Widget> picture(NativePlayer c, bool controls) => [
         IgnorePointer(child: ClipRect(child: LayoutBuilder(builder: (_, area) {
-          final size=c.value.size;
-          final sx=area.maxWidth/size.width,sy=area.maxHeight/size.height;
-          final scale=(sx>sy)==widget.expand?sx:sy;
-          return OverflowBox(minWidth:0,minHeight:0,maxWidth:double.infinity,maxHeight:double.infinity,
-              child:SizedBox.fromSize(size:size*scale,child:c.view()));
+          final size = c.value.size;
+          final sx = area.maxWidth / size.width,
+              sy = area.maxHeight / size.height;
+          final scale = (sx > sy) == widget.expand ? sx : sy;
+          return OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: SizedBox.fromSize(size: size * scale, child: c.view()));
         }))),
         Positioned(
             left: 12,

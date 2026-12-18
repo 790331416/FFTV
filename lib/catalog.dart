@@ -106,7 +106,27 @@ class Film {
       .join(' · ');
   String get intro =>
       field('vod_content').replaceAll(RegExp('<[^>]*>|&nbsp;'), ' ').trim();
-  late final lines = parseLines(field('vod_play_url'));
+  late final lines = _lines();
+  List<List<Episode>> _lines() {
+    final parsed = parseLines(field('vod_play_url'));
+    final original = data['originalLines'] as Map?;
+    if (parsed.isNotEmpty || original == null) return parsed;
+    final last = original.keys
+        .map((key) => int.parse(key))
+        .reduce((a, b) => a > b ? a : b);
+    return List.generate(last + 1, (line) {
+      final episodes = original['$line'] as Map?;
+      final count = episodes == null
+          ? 1
+          : episodes.keys
+                  .map((key) => int.parse(key))
+                  .reduce((a, b) => a > b ? a : b) +
+              1;
+      return List.generate(
+          count, (i) => Episode('第 ${i + 1} 集', episodes?['$i'] ?? ''));
+    });
+  }
+
   bool get allowed =>
       id.isNotEmpty &&
       title.isNotEmpty &&
@@ -130,7 +150,8 @@ class Catalog {
 
   Future<List<Film>> query(String name,
       {String? term, String? id, int page = 1}) async {
-    final base = sources[name]!;
+    final base = sources[name];
+    if (base == null) throw StateError('旧来源已停止服务');
     final hosts = [
       base,
       if (name == '电影天堂资源')

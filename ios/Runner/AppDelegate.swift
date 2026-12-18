@@ -13,8 +13,14 @@ import UIKit
     mediaRegistrar?.register(AirPlayFactory(), withId: "fftv/airplay")
     if let registrar = mediaRegistrar {
       registrar.register(NativePlayerFactory(registrar: registrar), withId: "fftv/video")
+      let downloads = FlutterMethodChannel(name: "com.ffvideo.fftv/background", binaryMessenger: registrar.messenger())
+      downloads.setMethodCallHandler { call, result in Transfers.shared.handle(call, result) }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+  override func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                            completionHandler: @escaping () -> Void) {
+    Transfers.shared.resume(identifier, completion: completionHandler)
   }
 }
 
