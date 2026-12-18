@@ -221,7 +221,7 @@ class _HomeState extends State<Home> {
                           children: [
                             Expanded(
                                 child: Stack(fit: StackFit.expand, children: [
-                              Poster(f),
+                              Poster(f, sources: lib.enabled),
                               if (f.note.isNotEmpty)
                                 Positioned(
                                     left: 0,

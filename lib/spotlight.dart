@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'catalog.dart';
+import 'cover_image.dart';
 import 'library.dart';
 
 class Spotlight extends StatelessWidget {
@@ -23,7 +24,7 @@ class Spotlight extends StatelessWidget {
             position = record?['position'] ?? 0;
         final info = record == null
             ? [film.info, film.note].where((s) => s.isNotEmpty).join('  ·  ')
-            : '第 ${record["index"] + 1} 集   ·   ${timeText(position)} / ${timeText(duration)}';
+            : '${episodeName(film, record["line"] ?? 0, record["index"])}   ·   ${timeText(position)} / ${timeText(duration)}';
         final wide = MediaQuery.sizeOf(context).width >= 720;
         return Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -33,17 +34,9 @@ class Spotlight extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: Stack(children: [
                   Positioned.fill(
-                      child: webUrl(film.cover)
-                          ? Image.network(film.cover,
-                              headers: {
-                                'User-Agent': agent,
-                                if (film.source == '豆瓣')
-                                  'Referer': 'https://movie.douban.com/'
-                              },
-                              alignment: const Alignment(0, -.48),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => fallback)
-                          : fallback),
+                      child: CoverImage(film, fallback,
+                          sources: library.enabled,
+                          alignment: const Alignment(0, -.48))),
                   const Positioned.fill(
                       child: DecoratedBox(
                           decoration: BoxDecoration(

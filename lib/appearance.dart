@@ -69,14 +69,20 @@ ThemeData fftvTheme(bool dark) {
           side: BorderSide.none,
           backgroundColor: card,
           selectedColor: selected,
-          labelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(
-              color: s.contains(WidgetState.selected) ? primary : ink,
+          labelStyle: TextStyle(
+              color: ink,
               fontWeight: FontWeight.w600,
-              fontSize: 14))),
+              fontSize: tvMode ? 16 : 14),
+          secondaryLabelStyle: TextStyle(
+              color: dark ? sky : const Color(0xff004eb8),
+              fontWeight: FontWeight.w700,
+              fontSize: tvMode ? 16 : 14),
+          secondarySelectedColor: selected),
       switchTheme: SwitchThemeData(
-          trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected)
-              ? accent
-              : muted.withOpacity(.46)),
+          trackColor: WidgetStateProperty.resolveWith((s) =>
+              s.contains(WidgetState.selected)
+                  ? accent
+                  : muted.withOpacity(.46)),
           thumbColor: const WidgetStatePropertyAll(Colors.white),
           trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
       bottomSheetTheme: BottomSheetThemeData(

@@ -143,7 +143,7 @@ class Shelf extends StatelessWidget {
                                 f,
                                 r == null
                                     ? f.info
-                                    : '第 ${r["index"] + 1} 集  ·  ${timeText(r["position"])} / ${timeText(r["duration"])}',
+                                    : '${episodeName(f, r["line"] ?? 0, r["index"])}  ·  ${timeText(r["position"])} / ${timeText(r["duration"])}',
                                 () => play(context, q, f),
                                 trailing: IconButton(
                                     tooltip: '移除',
@@ -240,8 +240,8 @@ class DownloadList extends StatelessWidget {
                       if (q.active case final j?)
                         ListTile(
                             contentPadding: EdgeInsets.zero,
-                            title:
-                                Text('${q.film(j).title} · 第 ${j.index + 1} 集'),
+                            title: Text(
+                                '${q.film(j).title} · ${episodeName(q.film(j), j.line, j.index)}'),
                             subtitle:
                                 LinearProgressIndicator(value: j.progress),
                             trailing: Text(q.status(j), style: small),
@@ -469,7 +469,8 @@ class _DownloadGroupState extends State<DownloadGroup> {
                     ? () => showDialog<void>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                                title: Text('第 ${j.index + 1} 集下载失败'),
+                                title: Text(
+                                    '${episodeName(film, j.line, j.index)}下载失败'),
                                 content: Text(q.status(j)),
                                 actions: [
                                   TextButton(

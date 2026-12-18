@@ -102,10 +102,19 @@ String timeText(int seconds) {
   return '${seconds >= 3600 ? "${seconds ~/ 3600}:" : ""}${two(seconds ~/ 60 % 60)}:${two(seconds % 60)}';
 }
 
-String episodeName(Film f, int line, int i) {
-  final label = f.lines[line][i].name;
-  if (RegExp(r'^\d+$').hasMatch(label)) return '第 $label 集';
-  return label;
+String episodeName(Film f, int line, int i,
+    {bool compact = false, bool spaced = false}) {
+  final label = line < f.lines.length && i < f.lines[line].length
+      ? f.lines[line][i].name
+      : '${i + 1}';
+  final match = RegExp(r'^(?:第\s*)?0*(\d+)(?:\s*[集话期])?$').firstMatch(label);
+  if (match == null) return label;
+  final number = match[1]!;
+  if (compact) return number;
+  if (spaced && label.endsWith('集')) return '第 $number 集';
+  return RegExp(r'^\d+$').hasMatch(label)
+      ? '第 $number 集'
+      : label.replaceFirst(RegExp(r'\d+'), number);
 }
 
 List<int> autoWindow(int current, int total, int position, int duration) {

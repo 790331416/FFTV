@@ -28,8 +28,8 @@ void VideoPlayerPage::setupEpisodeGrid(QVBoxLayout* sidebarLayout)
     m_episodeTabs->setAutoHide(true);
     m_episodeTabs->setDrawBase(false);
     m_episodeTabs->setStyleSheet(
-        "QTabBar::tab { background: #182f49; color: #ddd; padding: 6px 10px; border-radius: 7px; }"
-        "QTabBar::tab:selected { background: #0865ed; color: white; }"
+        "QTabBar::tab { background: #182f49; color: #e6efff; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 7px; }"
+        "QTabBar::tab:selected { background: #0757c9; color: white; }"
     );
     sidebarLayout->addWidget(m_episodeTabs);
 
@@ -96,14 +96,18 @@ void VideoPlayerPage::populateEpisodeGrid(int page)
         const bool cached = hasOfflineEpisode(m_currentVideo.getSourceName(), m_currentVideo.getId(), index);
         button->setEnabled(!urls.at(index).isEmpty() || cached);
         if (cached) button->setToolTip(tr("已缓存，可离线播放"));
+        auto numberFont = button->font();
+        numberFont.setPixelSize(14);
+        numberFont.setWeight(QFont::DemiBold);
+        button->setFont(numberFont);
         button->setMinimumSize(46, 32);
         button->setMaximumHeight(32);
         button->setCursor(Qt::PointingHandCursor);
         const bool current = index == m_currentEpisodeIndex;
         button->setStyleSheet(current
-            ? "QPushButton { background: #0865ed; color: white; border: none; border-radius: 7px; font-weight: bold; }"
-              "QPushButton:hover { background: #267eff; }"
-            : "QPushButton { background: #182f49; color: #ccc; border: 1px solid #284464; border-radius: 7px; }"
+            ? "QPushButton { background: #0757c9; color: white; border: none; border-radius: 7px; font-weight: bold; }"
+              "QPushButton:hover { background: #1160ce; }"
+            : "QPushButton { background: #182f49; color: #e6efff; border: 1px solid #284464; border-radius: 7px; }"
               "QPushButton:hover { background: #284464; color: white; border-color: #60ccff; }");
         if (cached && !current)
             button->setStyleSheet("QPushButton { background: #154738; color: #99f4cb; border-radius: 7px; }");

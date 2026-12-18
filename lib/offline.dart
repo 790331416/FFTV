@@ -275,7 +275,7 @@ class Downloads extends ChangeNotifier {
         'id': j.id,
         'url': url.toString(),
         'wifi': lib.wifi,
-        'title': '$title · 第 ${j.index + 1} 集'
+        'title': '$title · ${episodeName(film(j), j.line, j.index)}'
       });
       if (!_interrupted) j.file = 'apple';
     } finally {

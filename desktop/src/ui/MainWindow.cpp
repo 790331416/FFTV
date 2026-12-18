@@ -1398,16 +1398,16 @@ void MainWindow::renderDoubanTags()
             // 选中样式
             tagButton->setStyleSheet(
                 "QPushButton { "
-                "background: #0865ed; "
+                "background: #0757c9; "
                 "color: white; "
-                "font-size: 12px; "
+                "font-size: 14px; "
                 "font-weight: bold; "
                 "border: 1px solid #3586ff; "
                 "border-radius: 13px; "
                 "padding: 4px 12px; "
                 "} "
                 "QPushButton:hover { "
-                "background: #257cfa; "
+                "background: #1160ce; "
                 "}"
             );
         } else {
@@ -1415,14 +1415,14 @@ void MainWindow::renderDoubanTags()
             tagButton->setStyleSheet(
                 "QPushButton { "
                 "background: #132840; "
-                "color: #a5bad1; "
-                "font-size: 12px; "
+                "color: #e6efff; font-weight: 600; "
+                "font-size: 14px; "
                 "border: 1px solid #284464; "
                 "border-radius: 13px; "
                 "padding: 4px 12px; "
                 "} "
                 "QPushButton:hover { "
-                "background: #0865ed; "
+                "background: #0757c9; "
                 "color: white; "
                 "border-color: white; "
                 "}"

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'catalog.dart';
+import 'cover_image.dart';
 import 'offline.dart';
 import 'player.dart';
 
@@ -61,7 +62,9 @@ class Blank extends StatelessWidget {
 class Poster extends StatelessWidget {
   final Film f;
   final double? width, height;
-  const Poster(this.f, {super.key, this.width, this.height});
+  final List<String> sources;
+  const Poster(this.f,
+      {super.key, this.width, this.height, this.sources = const []});
   @override
   Widget build(BuildContext context) {
     final missing = ColoredBox(
@@ -75,17 +78,7 @@ class Poster extends StatelessWidget {
         height: height,
         child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: !webUrl(f.cover)
-                ? missing
-                : Image.network(f.cover,
-                    fit: BoxFit.cover,
-                    cacheWidth: 480,
-                    headers: {
-                      'User-Agent': agent,
-                      if (f.source == '豆瓣')
-                        'Referer': 'https://movie.douban.com/'
-                    },
-                    errorBuilder: (_, __, ___) => missing)));
+            child: CoverImage(f, missing, sources: sources, cacheWidth: 480)));
   }
 }
 

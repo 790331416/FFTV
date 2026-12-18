@@ -32,6 +32,10 @@ android {
     flavorDimensions "device"
     productFlavors {
         mobile { dimension "device" }
+        preview {
+            dimension "device"
+            applicationIdSuffix ".preview"
+        }
         upgrade {
             dimension "device"
             applicationId "com.ffvideo.app"

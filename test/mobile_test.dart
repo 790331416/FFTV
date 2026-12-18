@@ -9,6 +9,7 @@ import 'package:fftv/offline.dart';
 import 'package:fftv/episodes.dart';
 import 'package:fftv/collection.dart';
 import 'package:fftv/main.dart';
+import 'package:fftv/appearance.dart';
 import 'package:fftv/screen.dart';
 import 'package:fftv/film_details.dart';
 
@@ -31,6 +32,46 @@ void main() {
     final f = series();
     expect(cacheId(f, 0, 0), isNot(cacheId(Film('电影天堂资源', f.data), 0, 0)));
     expect(cacheId(f, 0, 0), isNot(cacheId(f, 1, 0)));
+  });
+  test('episode names strip numeric padding without moving specials', () {
+    final film = Film('测试', {
+      'vod_play_url':
+          r'特别篇$https://a.invalid/sp#0001$https://a.invalid/1#第0002集$https://a.invalid/2#1000$https://a.invalid/1000'
+    });
+    expect([for (int i = 0; i < 4; i++) episodeName(film, 0, i, compact: true)],
+        ['特别篇', '1', '2', '1000']);
+    expect(episodeName(film, 0, 1), '第 1 集');
+    expect(film.lines[0][1].name, '0001');
+    expect(film.lines[0][1].url, 'https://a.invalid/1');
+  });
+
+  testWidgets('category and episode ranges use readable chip colors',
+      (t) async {
+    for (final dark in [true, false]) {
+      final theme = fftvTheme(dark);
+      await t.pumpWidget(MaterialApp(
+          theme: theme,
+          home: Scaffold(
+              body: Row(children: [
+            ChoiceChip(
+                label: const Text('热门'), selected: true, onSelected: (_) {}),
+            ChoiceChip(
+                label: const Text('41–80'),
+                selected: false,
+                onSelected: (_) {}),
+          ]))));
+      await t.pumpAndSettle();
+      for (final text in ['热门', '41–80']) {
+        final color =
+            DefaultTextStyle.of(t.element(find.text(text))).style.color!;
+        final bg = text == '热门'
+            ? theme.colorScheme.secondaryContainer
+            : theme.colorScheme.surfaceContainer;
+        final a = color.computeLuminance() + .05,
+            b = bg.computeLuminance() + .05;
+        expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+      }
+    }
   });
   test('auto window rolls at halfway and prioritizes next, then newest', () {
     final before = autoWindow(99, 1200, 499, 1000);

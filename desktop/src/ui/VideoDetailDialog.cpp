@@ -37,8 +37,8 @@ VideoDetailDialog::VideoDetailDialog(QWidget *parent)
     m_episodeTabs->setElideMode(Qt::ElideNone);
     m_episodeTabs->setUsesScrollButtons(true);
     m_episodeTabs->setAutoHide(true);
-    m_episodeTabs->setStyleSheet("QTabBar::tab { color: #eee; background: #18344f; padding: 6px 11px; }"
-                                 "QTabBar::tab:selected { background: #0865ed; color: white; }");
+    m_episodeTabs->setStyleSheet("QTabBar::tab { color: #e6efff; background: #18344f; font-size:14px; font-weight:600; padding: 6px 11px; }"
+                                 "QTabBar::tab:selected { background: #0757c9; color: white; }");
     episodeLayout->addWidget(m_episodeTabs);
     m_episodeGrid = new QGridLayout;
     m_episodeGrid->setSpacing(6);
@@ -300,6 +300,8 @@ void VideoDetailDialog::showEpisodePage(int page)
         auto* button = new QPushButton(QString::number(index + 1), m_episodePanel);
         button->setAccessibleName(tr("第 %1 集").arg(index + 1));
         button->setFixedHeight(32);
+        button->setStyleSheet("QPushButton { background:#18344f; color:#e6efff; font-size:14px; font-weight:600; border:none; border-radius:7px; }"
+                              "QPushButton:hover, QPushButton:focus { background:#0757c9; color:white; }");
         button->setCursor(Qt::PointingHandCursor);
         connect(button, &QPushButton::clicked, this, [this, index] { onEpisodeButtonClickedWithIndex(index); });
         const int offset = pos - start;

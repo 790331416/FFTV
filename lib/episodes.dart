@@ -98,7 +98,8 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                         crossAxisSpacing: 7),
                     itemBuilder: (_, p) {
                       final i = reverse ? end - 1 - p : start + p;
-                      final name = episodeName(widget.film, widget.line, i);
+                      final name = episodeName(widget.film, widget.line, i,
+                          compact: true);
                       final active =
                           selected?.contains(i) ?? (i == widget.current);
                       final job =
@@ -122,10 +123,7 @@ class _EpisodeGridState extends State<EpisodeGrid> {
                                     child: Padding(
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6),
-                                        child: Text(
-                                            name.replaceFirstMapped(
-                                                RegExp(r'^第\s*(\d+)\s*集$'),
-                                                (m) => m[1]!),
+                                        child: Text(name,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(

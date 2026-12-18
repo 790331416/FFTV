@@ -3,6 +3,7 @@ import 'catalog.dart';
 import 'common.dart';
 import 'episodes.dart';
 import 'offline.dart';
+import 'library.dart';
 
 Future<void> showFilmDetails(
     BuildContext context, Downloads queue, Film film) async {
@@ -83,7 +84,7 @@ Future<void> showFilmDetails(
                               icon: const Icon(Icons.play_arrow_rounded),
                               label: Text(history == null
                                   ? '立即播放'
-                                  : '继续播放 · 第 ${current + 1} 集')),
+                                  : '继续播放 · ${episodeName(data, line, current, spaced: true)}')),
                           if (data.intro.isNotEmpty)
                             Padding(
                                 padding:
