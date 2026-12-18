@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <mpv/client.h>
 #ifdef Q_OS_MACOS
+#include <QImage>
 #include <mpv/render.h>
 #endif
 

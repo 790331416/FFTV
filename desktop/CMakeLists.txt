@@ -69,6 +69,7 @@ set(HEADERS
     src/ui/VideoPlayerPage.h
     src/data/HistoryItem.h
     src/data/HistoryManager.h
+    src/data/VideoItem.h
     src/models/DoubanItem.h
     src/core/VideoManager.h
     src/core/ConfigManager.h
