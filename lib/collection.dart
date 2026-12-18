@@ -59,7 +59,7 @@ class Settings extends StatelessWidget {
                           const Divider(),
                           const ListTile(
                               title: Text('FFTV Mobile'),
-                              subtitle: Text('1.0.0  ·  数据保存在本机')),
+                              subtitle: Text('1.1.0  ·  数据保存在本机')),
                         ])))));
   }
 }

@@ -1,0 +1,705 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>VideoDetailDialog</class>
+ <widget class="QDialog" name="VideoDetailDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>700</width>
+    <height>520</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>视频详情</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QDialog {
+	background: transparent;
+	border: none;
+}</string>
+  </property>
+  <property name="modal">
+   <bool>true</bool>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>0</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="QWidget" name="cardWidget" native="true">
+     <property name="styleSheet">
+      <string notr="true">QWidget#cardWidget {
+	background: #14171f;
+	border: 1px solid rgba(255,255,255,0.08);
+	border-radius: 16px;
+}</string>
+     </property>
+     <layout class="QVBoxLayout" name="cardLayout">
+      <property name="spacing">
+       <number>0</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <widget class="QWidget" name="titleBar" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>56</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>56</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QWidget#titleBar {
+	background: #1a1e28;
+	border: none;
+	border-top-left-radius: 16px;
+	border-top-right-radius: 16px;
+	border-bottom: 1px solid rgba(255,255,255,0.06);
+}</string>
+        </property>
+        <layout class="QHBoxLayout" name="horizontalLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <property name="leftMargin">
+          <number>24</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>16</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="titleLabel">
+           <property name="styleSheet">
+            <string notr="true">QLabel {
+	color: #f0f0f0;
+	font-size: 17px;
+	font-weight: bold;
+	background: transparent;
+	border: none;
+}</string>
+           </property>
+           <property name="text">
+            <string>视频详情</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="closeButton">
+           <property name="minimumSize">
+            <size>
+             <width>30</width>
+             <height>30</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>30</width>
+             <height>30</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">QPushButton {
+	background: rgba(255,255,255,0.06);
+	color: #999;
+	border: none;
+	border-radius: 15px;
+	font-size: 15px;
+}
+QPushButton:hover {
+	background: rgba(255,60,80,0.25);
+	color: #ff3c50;
+}</string>
+           </property>
+           <property name="text">
+            <string>×</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="loadingWidget" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>200</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QWidget#loadingWidget {
+	background: transparent;
+	border: none;
+}</string>
+        </property>
+        <layout class="QVBoxLayout" name="loadingLayout">
+         <item>
+          <spacer name="loadingSpacer1">
+           <property name="orientation">
+            <enum>Qt::Orientation::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size><width>20</width><height>40</height></size>
+           </property>
+          </spacer>
+         </item>
+         <item alignment="Qt::AlignCenter">
+          <widget class="QLabel" name="loadingSpinner">
+           <property name="minimumSize">
+            <size><width>48</width><height>48</height></size>
+           </property>
+           <property name="maximumSize">
+            <size><width>48</width><height>48</height></size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">QLabel {
+	color: #e94560;
+	font-size: 32px;
+	background: transparent;
+	border: none;
+}</string>
+           </property>
+           <property name="text">
+            <string>◐</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item alignment="Qt::AlignCenter">
+          <widget class="QLabel" name="loadingText">
+           <property name="styleSheet">
+            <string notr="true">QLabel {
+	color: #666;
+	font-size: 13px;
+	background: transparent;
+	border: none;
+}</string>
+           </property>
+           <property name="text">
+            <string>正在获取视频详情...</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="loadingSpacer2">
+           <property name="orientation">
+            <enum>Qt::Orientation::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size><width>20</width><height>40</height></size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QScrollArea" name="scrollArea">
+        <property name="styleSheet">
+         <string notr="true">QScrollArea {
+	background: transparent;
+	border: none;
+}
+QScrollBar:vertical {
+	background: transparent;
+	width: 6px;
+	margin: 4px 0;
+}
+QScrollBar::handle:vertical {
+	background: rgba(255,255,255,0.12);
+	border-radius: 3px;
+	min-height: 30px;
+}
+QScrollBar::handle:vertical:hover {
+	background: rgba(255,255,255,0.2);
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+	height: 0;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+	background: none;
+}</string>
+        </property>
+        <property name="widgetResizable">
+         <bool>true</bool>
+        </property>
+        <widget class="QWidget" name="scrollAreaWidgetContents">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>0</y>
+           <width>700</width>
+           <height>400</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">QWidget#scrollAreaWidgetContents { background: transparent; border: none; }</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_2">
+          <property name="spacing">
+           <number>16</number>
+          </property>
+          <property name="leftMargin">
+           <number>24</number>
+          </property>
+          <property name="topMargin">
+           <number>20</number>
+          </property>
+          <property name="rightMargin">
+           <number>24</number>
+          </property>
+          <property name="bottomMargin">
+           <number>16</number>
+          </property>
+          <item>
+           <widget class="QWidget" name="infoCard" native="true">
+            <property name="styleSheet">
+             <string notr="true">QWidget#infoCard {
+	background: rgba(255,255,255,0.03);
+	border: 1px solid rgba(255,255,255,0.06);
+	border-radius: 12px;
+}</string>
+            </property>
+            <layout class="QGridLayout" name="infoGrid">
+             <property name="leftMargin">
+              <number>20</number>
+             </property>
+             <property name="topMargin">
+              <number>16</number>
+             </property>
+             <property name="rightMargin">
+              <number>20</number>
+             </property>
+             <property name="bottomMargin">
+              <number>16</number>
+             </property>
+             <property name="horizontalSpacing">
+              <number>12</number>
+             </property>
+             <property name="verticalSpacing">
+              <number>10</number>
+             </property>
+             <item row="0" column="0">
+              <widget class="QLabel" name="typeLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>类型</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QLabel" name="typeValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="2">
+              <widget class="QLabel" name="regionLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>地区</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="3">
+              <widget class="QLabel" name="regionValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="yearLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>年份</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QLabel" name="yearValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="2">
+              <widget class="QLabel" name="directorLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>导演</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="3">
+              <widget class="QLabel" name="directorValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QLabel" name="castLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>主演</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1" colspan="3">
+              <widget class="QLabel" name="castValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="0">
+              <widget class="QLabel" name="noteLabel">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #666; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>备注</string>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1" colspan="3">
+              <widget class="QLabel" name="noteValue">
+               <property name="styleSheet">
+                <string notr="true">QLabel { color: #e0e0e0; font-size: 13px; background: transparent; border: none; }</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="synopsisGroup">
+            <property name="styleSheet">
+             <string notr="true">QGroupBox {
+	font-size: 14px;
+	font-weight: bold;
+	color: #888;
+	border: 1px solid rgba(255,255,255,0.06);
+	border-radius: 12px;
+	margin-top: 8px;
+	padding-top: 14px;
+	background: rgba(255,255,255,0.03);
+}
+QGroupBox::title {
+	subcontrol-origin: margin;
+	left: 16px;
+	padding: 0 8px;
+	background: #14171f;
+	color: #888;
+}</string>
+            </property>
+            <property name="title">
+             <string>简介</string>
+            </property>
+            <layout class="QVBoxLayout" name="verticalLayout_3">
+             <property name="leftMargin">
+              <number>16</number>
+             </property>
+             <property name="topMargin">
+              <number>12</number>
+             </property>
+             <property name="rightMargin">
+              <number>16</number>
+             </property>
+             <property name="bottomMargin">
+              <number>12</number>
+             </property>
+             <item>
+              <widget class="QLabel" name="synopsisText">
+               <property name="styleSheet">
+                <string notr="true">QLabel {
+	color: #aaa;
+	font-size: 13px;
+	font-weight: normal;
+	background: transparent;
+	border: none;
+}</string>
+               </property>
+               <property name="text">
+                <string>--</string>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <spacer name="verticalSpacer">
+            <property name="orientation">
+             <enum>Qt::Orientation::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>10</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="controlBar" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>60</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>60</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QWidget#controlBar {
+	background: #1a1e28;
+	border: none;
+	border-top: 1px solid rgba(255,255,255,0.06);
+	border-bottom-left-radius: 16px;
+	border-bottom-right-radius: 16px;
+}</string>
+        </property>
+        <layout class="QHBoxLayout" name="horizontalLayout_2">
+         <property name="spacing">
+          <number>10</number>
+         </property>
+         <property name="leftMargin">
+          <number>24</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>24</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QPushButton" name="sortButton">
+           <property name="minimumSize">
+            <size>
+             <width>100</width>
+             <height>34</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">QPushButton {
+	background: rgba(255,255,255,0.06);
+	color: #888;
+	border: none;
+	border-radius: 17px;
+	padding: 6px 14px;
+	font-size: 12px;
+}
+QPushButton:hover {
+	background: rgba(255,255,255,0.1);
+	color: #ccc;
+}</string>
+           </property>
+           <property name="text">
+            <string>↓ 倒序排列</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_2">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>20</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QLabel" name="episodeCount">
+           <property name="styleSheet">
+            <string notr="true">QLabel { color: #666; font-size: 12px; background: transparent; border: none; }</string>
+           </property>
+           <property name="text">
+            <string>共 1 集</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="episodeButton">
+           <property name="minimumSize">
+            <size>
+             <width>36</width>
+             <height>34</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>36</width>
+             <height>34</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">QPushButton {
+	background: #e94560;
+	color: white;
+	border: none;
+	border-radius: 17px;
+	font-size: 12px;
+	font-weight: bold;
+}
+QPushButton:hover {
+	background: #ff5a75;
+}</string>
+           </property>
+           <property name="text">
+            <string>1</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_3">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>20</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="copyLinkButton">
+           <property name="minimumSize">
+            <size>
+             <width>100</width>
+             <height>34</height>
+            </size>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">QPushButton {
+	background: rgba(233,69,96,0.15);
+	color: #e94560;
+	border: none;
+	border-radius: 17px;
+	padding: 6px 14px;
+	font-size: 12px;
+	font-weight: bold;
+}
+QPushButton:hover {
+	background: rgba(233,69,96,0.25);
+}</string>
+           </property>
+           <property name="text">
+            <string>复制链接</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

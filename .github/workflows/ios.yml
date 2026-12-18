@@ -1,16 +1,15 @@
-name: iOS unsigned
+name: FFTV 1.1.0
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['lib/**', 'ios/**', 'pubspec.*', 'assets/**', '.github/workflows/ios.yml', 'test/**']
 permissions:
   contents: read
 concurrency:
-  group: ios-unsigned
+  group: fftv-release
   cancel-in-progress: true
 jobs:
-  build:
+  ios:
     runs-on: macos-15
     timeout-minutes: 28
     steps:
@@ -38,18 +37,83 @@ jobs:
         run: |
           set -eu
           cd build/ios/iphoneos
-          lipo -verify_arch arm64 Runner.app/Runner
+          lipo Runner.app/Runner -verify_arch arm64
+          test "$(plutil -extract CFBundleShortVersionString raw Runner.app/Info.plist)" = 1.1.0
           plutil -p Runner.app/Info.plist | grep -A4 UIDeviceFamily
           mkdir Payload
           ditto Runner.app Payload/Runner.app
-          ditto -c -k --keepParent Payload FFTV-unsigned.ipa
-          unzip -tq FFTV-unsigned.ipa
-          shasum -a 256 FFTV-unsigned.ipa > SHA256.txt
+          ditto -c -k --keepParent Payload FFTV-1.1.0-iOS-unsigned.ipa
+          unzip -tq FFTV-1.1.0-iOS-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: FFTV-iOS-unsigned
-          path: |
-            build/ios/iphoneos/FFTV-unsigned.ipa
-            build/ios/iphoneos/SHA256.txt
+          name: FFTV-iOS
+          path: build/ios/iphoneos/FFTV-1.1.0-iOS-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --no-shrink --no-pub
+      - run: cp build/app/outputs/flutter-apk/app-release.apk FFTV-1.1.0-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFTV-Android
+          path: FFTV-1.1.0-Android.apk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-python
+      - shell: msys2 {0}
+        working-directory: desktop
+        run: bash packaging/windows.sh
+      - shell: pwsh
+        working-directory: desktop
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFTV-Windows
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: desktop
+        run: bash packaging/macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFTV-macOS
+          path: desktop/dist/*.dmg
+          if-no-files-found: error

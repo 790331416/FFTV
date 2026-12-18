@@ -1,0 +1,535 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1400</width>
+    <height>900</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>FFTV - 自由观影</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QMainWindow { background: #0a0a0a; }</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <!-- 历史记录按钮 -->
+   <widget class="QPushButton" name="btnHistory">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>20</y>
+      <width>40</width>
+      <height>40</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>⏱</string>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QPushButton { background: #222222; color: white; font-size: 18px; border: 1px solid #333333; border-radius: 8px; } QPushButton:hover { background: #333333; border-color: white; }</string>
+    </property>
+   </widget>
+   
+   <!-- 设置按钮 -->
+   <widget class="QPushButton" name="btnSettings">
+    <property name="geometry">
+     <rect>
+      <x>1340</x>
+      <y>20</y>
+      <width>40</width>
+      <height>40</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>⚙</string>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QPushButton { background: #222222; color: white; font-size: 18px; border: 1px solid #333333; border-radius: 8px; } QPushButton:hover { background: #333333; border-color: white; }</string>
+    </property>
+   </widget>
+   
+   <!-- Logo 区域 -->
+   <widget class="QWidget" name="logoArea">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>80</y>
+      <width>1400</width>
+      <height>120</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QWidget { background: transparent; }</string>
+    </property>
+    
+    <widget class="QLabel" name="logoLabel">
+     <property name="geometry">
+      <rect>
+       <x>550</x>
+       <y>20</y>
+       <width>120</width>
+       <height>40</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>FFTV</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 36px; font-weight: bold; background: transparent; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QLabel" name="sloganLabel">
+     <property name="geometry">
+      <rect>
+       <x>520</x>
+       <y>70</y>
+       <width>180</width>
+       <height>20</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>自由观影，畅享精彩</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: #8599b2; font-size: 16px; background: transparent; text-align: center; }</string>
+     </property>
+    </widget>
+   </widget>
+   
+   <!-- 搜索区域 -->
+   <widget class="QWidget" name="searchArea">
+    <property name="geometry">
+     <rect>
+      <x>200</x>
+      <y>220</y>
+      <width>1000</width>
+      <height>60</height>
+     </rect>
+    </property>
+    
+    <widget class="QPushButton" name="homeButton">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>0</y>
+       <width>80</width>
+       <height>56</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>首页</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: #1a1a2e; color: #00ccff; font-size: 14px; font-weight: bold; border: 1px solid #333333; border-right: none; border-top-left-radius: 25px; border-bottom-left-radius: 25px; border-top-right-radius: 0px; border-bottom-right-radius: 0px; } QPushButton:hover { background: #222244; color: #00eeff; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QLineEdit" name="searchInput">
+     <property name="geometry">
+      <rect>
+       <x>80</x>
+       <y>0</y>
+       <width>760</width>
+       <height>56</height>
+      </rect>
+     </property>
+     <property name="placeholderText">
+      <string>搜索你喜欢的视频...</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLineEdit { background: #111111; color: white; font-size: 16px; border: 1px solid #333333; border-left: none; border-right: none; border-radius: 0px; padding: 0 20px; } QLineEdit:focus { border-color: #00ccff; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="clearSearchButton">
+     <property name="geometry">
+      <rect>
+       <x>840</x>
+       <y>0</y>
+       <width>40</width>
+       <height>56</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>✕</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: #111111; color: #8599b2; font-size: 18px; border: 1px solid #333333; border-left: none; border-right: none; border-radius: 0px; } QPushButton:hover { color: white; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="searchButton">
+     <property name="geometry">
+      <rect>
+       <x>880</x>
+       <y>0</y>
+       <width>120</width>
+       <height>56</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>搜索</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: #00ccff; color: #0a0a0a; font-size: 16px; font-weight: bold; border: 1px solid #00ccff; border-left: none; border-top-right-radius: 25px; border-bottom-right-radius: 25px; border-top-left-radius: 0px; border-bottom-left-radius: 0px; } QPushButton:hover { background: #00eeff; border-color: #00eeff; }</string>
+     </property>
+    </widget>
+   </widget>
+   
+   <!-- 最近搜索历史区域 -->
+   <widget class="QWidget" name="searchHistoryArea">
+    <property name="geometry">
+     <rect>
+      <x>200</x>
+      <y>290</y>
+      <width>1000</width>
+      <height>0</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QWidget { background: transparent; }</string>
+    </property>
+   </widget>
+   
+   <!-- 豆瓣热门区域 -->
+   <widget class="QWidget" name="doubanArea">
+    <property name="geometry">
+     <rect>
+      <x>50</x>
+      <y>370</y>
+      <width>1300</width>
+      <height>550</height>
+     </rect>
+    </property>
+    
+    <!-- 标题栏 -->
+    <widget class="QWidget" name="doubanHeader">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>0</y>
+       <width>1300</width>
+       <height>90</height>
+      </rect>
+     </property>
+     
+     <widget class="QLabel" name="doubanTitle">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>10</y>
+        <width>120</width>
+        <height>30</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>豆瓣热门</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QLabel { color: white; font-size: 20px; font-weight: bold; background: transparent; }</string>
+      </property>
+     </widget>
+     
+     <!-- 电影/电视剧切换 -->
+     <widget class="QWidget" name="typeSwitch">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>10</y>
+        <width>160</width>
+        <height>30</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QWidget { background: #222222; border-radius: 15px; }</string>
+      </property>
+      
+      <widget class="QPushButton" name="movieButton">
+       <property name="geometry">
+        <rect>
+         <x>5</x>
+         <y>2</y>
+         <width>75</width>
+         <height>26</height>
+        </rect>
+       </property>
+       <property name="text">
+        <string>电影</string>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">QPushButton { background: #ff3c78; color: white; font-size: 12px; border: none; border-radius: 13px; }</string>
+       </property>
+      </widget>
+      
+      <widget class="QPushButton" name="tvButton">
+       <property name="geometry">
+        <rect>
+         <x>80</x>
+         <y>2</y>
+         <width>75</width>
+         <height>26</height>
+        </rect>
+       </property>
+       <property name="text">
+        <string>电视剧</string>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 12px; border: none; border-radius: 13px; } QPushButton:hover { color: white; }</string>
+       </property>
+      </widget>
+     </widget>
+     
+     <widget class="QPushButton" name="refreshButton">
+      <property name="geometry">
+       <rect>
+        <x>1180</x>
+        <y>10</y>
+        <width>120</width>
+        <height>30</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>换一批</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QPushButton { background: #ff3c78; color: white; font-size: 14px; border: none; border-radius: 6px; padding: 5px 15px; } QPushButton:hover { background: #ff5c98; }</string>
+      </property>
+     </widget>
+     
+     <!-- 标签筛选区域 -->
+     <widget class="QWidget" name="tagContainer">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>48</y>
+        <width>1180</width>
+        <height>34</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QWidget { background: transparent; }</string>
+      </property>
+     </widget>
+    </widget>
+    
+    <!-- 视频列表区域 -->
+    <widget class="QScrollArea" name="videoScrollArea">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>100</y>
+       <width>1300</width>
+       <height>450</height>
+      </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QScrollArea { background: transparent; border: none; }</string>
+     </property>
+     <property name="verticalScrollBarPolicy">
+      <enum>Qt::ScrollBarAsNeeded</enum>
+     </property>
+     <property name="widgetResizable">
+      <bool>true</bool>
+     </property>
+     
+     <widget class="QWidget" name="videoContainer">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1280</width>
+        <height>470</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QWidget { background: transparent; }</string>
+      </property>
+      <layout class="QGridLayout" name="videoGrid">
+       <property name="spacing">
+        <number>15</number>
+       </property>
+       <!-- 视频卡片将在这里动态添加 -->
+      </layout>
+     </widget>
+    </widget>
+   </widget>
+   
+   <!-- 设置侧边栏 -->
+   <widget class="QWidget" name="settingsPanel">
+    <property name="geometry">
+     <rect>
+      <x>1400</x>
+      <y>0</y>
+      <width>320</width>
+      <height>900</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QWidget { background: #111111; border-left: 1px solid #333333; }</string>
+    </property>
+    
+    <widget class="QLabel" name="settingsTitle">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>20</y>
+       <width>320</width>
+       <height>30</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>设置</string>
+     </property>
+     <property name="alignment">
+      <set>Qt::AlignCenter</set>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 18px; font-weight: bold; background: transparent; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="closeSettingsButton">
+     <property name="geometry">
+      <rect>
+       <x>280</x>
+       <y>20</y>
+       <width>30</width>
+       <height>30</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>✕</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="clearCacheButton">
+     <property name="geometry">
+      <rect>
+       <x>20</x>
+       <y>100</y>
+       <width>280</width>
+       <height>40</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>清除缓存</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="exportConfigButton">
+     <property name="geometry">
+      <rect>
+       <x>20</x>
+       <y>150</y>
+       <width>280</width>
+       <height>40</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>导出配置</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+     </property>
+    </widget>
+   </widget>
+   
+   <!-- 历史记录侧边栏 -->
+   <widget class="QWidget" name="historyPanel">
+    <property name="geometry">
+     <rect>
+      <x>-320</x>
+      <y>0</y>
+      <width>320</width>
+      <height>900</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QWidget { background: #111111; border-right: 1px solid #333333; }</string>
+    </property>
+    
+    <widget class="QPushButton" name="closeHistoryButton">
+     <property name="geometry">
+      <rect>
+       <x>10</x>
+       <y>20</y>
+       <width>30</width>
+       <height>30</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>✕</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: transparent; color: #8599b2; font-size: 16px; border: none; } QPushButton:hover { color: white; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QLabel" name="historyTitle">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>20</y>
+       <width>320</width>
+       <height>30</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>观看历史</string>
+     </property>
+     <property name="alignment">
+      <set>Qt::AlignCenter</set>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); font-size: 18px; font-weight: bold; background: transparent; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QListWidget" name="historyList">
+     <property name="geometry">
+      <rect>
+       <x>15</x>
+       <y>70</y>
+       <width>290</width>
+       <height>750</height>
+      </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QListWidget { background: transparent; border: none; color: white; } QListWidget::item { background: #151515; margin: 5px 0; border-radius: 6px; padding: 10px; } QListWidget::item:hover { background: #222222; }</string>
+     </property>
+    </widget>
+    
+    <widget class="QPushButton" name="clearHistoryButton">
+     <property name="geometry">
+      <rect>
+       <x>15</x>
+       <y>830</y>
+       <width>290</width>
+       <height>40</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>清空历史记录</string>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QPushButton { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00ccff, stop:0.5 #ff3c78, stop:1 #9b59b6); color: white; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; } QPushButton:hover { opacity: 0.8; }</string>
+     </property>
+    </widget>
+   </widget>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

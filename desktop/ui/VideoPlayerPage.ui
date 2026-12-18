@@ -1,0 +1,669 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>VideoPlayerPage</class>
+ <widget class="QWidget" name="VideoPlayerPage">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1400</width>
+    <height>900</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>视频播放 - FFTV</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QWidget {
+	background: #0a0a0a;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>0</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <!-- 顶部导航栏 (紧凑) -->
+    <widget class="QWidget" name="headerWidget" native="true">
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>50</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>16777215</width>
+       <height>50</height>
+      </size>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QWidget#headerWidget {
+	background: #111111;
+	border: none;
+}</string>
+     </property>
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <property name="spacing">
+       <number>10</number>
+      </property>
+      <property name="leftMargin">
+       <number>110</number>
+      </property>
+      <property name="topMargin">
+       <number>12</number>
+      </property>
+      <property name="rightMargin">
+       <number>130</number>
+      </property>
+      <property name="bottomMargin">
+       <number>5</number>
+      </property>
+      <item>
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QLabel" name="pageTitle">
+        <property name="styleSheet">
+         <string notr="true">QLabel {
+	color: white;
+	font-size: 16px;
+	font-weight: bold;
+	background: transparent;
+}</string>
+        </property>
+        <property name="text">
+         <string>视频标题</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="horizontalSpacer_2">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QLabel" name="playStatus">
+        <property name="styleSheet">
+         <string notr="true">QLabel {
+	color: #00ccff;
+	font-size: 12px;
+	background: transparent;
+}</string>
+        </property>
+        <property name="text">
+         <string></string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="backButton">
+        <property name="minimumSize">
+         <size>
+          <width>80</width>
+          <height>32</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 13px;
+	border: 1px solid #333333;
+	border-radius: 6px;
+	padding: 4px 12px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+        </property>
+        <property name="text">
+         <string>← 上一页</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <!-- 视频播放器区域 (自适应填满) -->
+    <widget class="QWidget" name="playerWidget" native="true">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+       <horstretch>1</horstretch>
+       <verstretch>1</verstretch>
+      </sizepolicy>
+     </property>
+     <layout class="QVBoxLayout" name="verticalLayout_2">
+      <property name="spacing">
+       <number>0</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <!-- 视频播放器占位 (自适应) -->
+       <widget class="QLabel" name="videoPlayer">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+          <horstretch>1</horstretch>
+          <verstretch>1</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>200</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QLabel {
+	background: #000000;
+	color: white;
+	font-size: 24px;
+	qproperty-alignment: AlignCenter;
+}</string>
+        </property>
+        <property name="text">
+         <string></string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <!-- 底部控制栏 (紧凑) -->
+    <widget class="QWidget" name="controlsWidget" native="true">
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>80</height>
+      </size>
+     </property>
+     <property name="maximumSize">
+      <size>
+       <width>16777215</width>
+       <height>80</height>
+      </size>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QWidget#controlsWidget {
+	background: #111111;
+	border-top: 1px solid #222222;
+}</string>
+     </property>
+     <layout class="QVBoxLayout" name="controlsVLayout">
+      <property name="spacing">
+       <number>2</number>
+      </property>
+      <property name="leftMargin">
+       <number>10</number>
+      </property>
+      <property name="topMargin">
+       <number>4</number>
+      </property>
+      <property name="rightMargin">
+       <number>10</number>
+      </property>
+      <property name="bottomMargin">
+       <number>4</number>
+      </property>
+      <item>
+       <!-- 进度条 -->
+       <widget class="QSlider" name="progressSlider">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>16</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>16</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QSlider::groove:horizontal {
+	background: #222222;
+	height: 4px;
+	border-radius: 2px;
+}
+QSlider::handle:horizontal {
+	background: #00ccff;
+	width: 12px;
+	margin: -4px 0;
+	border-radius: 6px;
+}
+QSlider::handle:horizontal:hover {
+	background: #00ffff;
+}
+QSlider::sub-page:horizontal {
+	background: #00ccff;
+	border-radius: 2px;
+}
+QSlider::add-page:horizontal {
+	background: #333333;
+	border-radius: 2px;
+}</string>
+        </property>
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <!-- 控制按钮行 -->
+       <layout class="QHBoxLayout" name="controlsLayout">
+        <property name="spacing">
+         <number>6</number>
+        </property>
+        <item>
+         <!-- 侧边栏切换按钮 -->
+         <widget class="QPushButton" name="sidebarToggleButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #ff6b35;
+	color: white;
+	font-size: 14px;
+	border: none;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #ff7b45;
+}</string>
+          </property>
+          <property name="text">
+           <string>☰</string>
+          </property>
+          <property name="toolTip">
+           <string>选集/资源</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="playPauseButton">
+          <property name="minimumSize">
+           <size>
+            <width>40</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>40</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 16px;
+	border: 1px solid #333333;
+	border-radius: 20px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>⏸</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="volumeButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>🔊</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <!-- 时间显示 -->
+         <widget class="QLabel" name="currentTime">
+          <property name="styleSheet">
+           <string notr="true">QLabel {
+	color: white;
+	font-size: 12px;
+	background: transparent;
+}</string>
+          </property>
+          <property name="text">
+           <string>00:00</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="timeSeparator">
+          <property name="styleSheet">
+           <string notr="true">QLabel {
+	color: #8599b2;
+	font-size: 12px;
+	background: transparent;
+}</string>
+          </property>
+          <property name="text">
+           <string>/</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="totalTime">
+          <property name="styleSheet">
+           <string notr="true">QLabel {
+	color: #8599b2;
+	font-size: 12px;
+	background: transparent;
+}</string>
+          </property>
+          <property name="text">
+           <string>00:00</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="horizontalSpacer_4">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="screenshotButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>📷</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="settingsButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>⚙</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="fullscreenButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>⛶</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="pipButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>⧉</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="rotateButton">
+          <property name="minimumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>36</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton {
+	background: #222222;
+	color: white;
+	font-size: 14px;
+	border: 1px solid #333333;
+	border-radius: 18px;
+}
+QPushButton:hover {
+	background: #333333;
+	border-color: white;
+}</string>
+          </property>
+          <property name="text">
+           <string>🔄</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+  <!-- 侧边栏中使用的控件（隐藏，由代码移入侧边栏） -->
+  <widget class="QWidget" name="infoWidget" native="true">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>0</width>
+     <height>0</height>
+    </rect>
+   </property>
+   <widget class="QLabel" name="resourceLabel">
+    <property name="text"><string>资源 0 个视频</string></property>
+   </widget>
+   <widget class="QPushButton" name="switchResourceButton">
+    <property name="text"><string>切换资源</string></property>
+   </widget>
+   <widget class="QPushButton" name="prevEpisodeButton">
+    <property name="text"><string>← 上一集</string></property>
+   </widget>
+   <widget class="QLabel" name="episodeInfo">
+    <property name="text"><string>第 1/1 集</string></property>
+   </widget>
+   <widget class="QPushButton" name="nextEpisodeButton">
+    <property name="text"><string>下一集 →</string></property>
+    <property name="enabled"><bool>false</bool></property>
+   </widget>
+   <widget class="QCheckBox" name="autoplayCheckbox">
+    <property name="text"><string>自动连播</string></property>
+    <property name="checked"><bool>true</bool></property>
+   </widget>
+   <widget class="QPushButton" name="episodeNumberButton">
+    <property name="text"><string>1</string></property>
+   </widget>
+   <widget class="QPushButton" name="reverseOrderButton">
+    <property name="text"><string>倒序排列</string></property>
+   </widget>
+   <widget class="QPushButton" name="shareButton">
+    <property name="text"><string>🔗</string></property>
+   </widget>
+   <widget class="QPushButton" name="lockButton">
+    <property name="text"><string>🔒</string></property>
+   </widget>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
