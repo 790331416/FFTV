@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'native_player.dart';
 import 'package:xml/xml.dart';
 import 'common.dart';
 import 'catalog.dart';
@@ -90,8 +90,8 @@ Future<List<Renderer>> discover() async {
   return (await Future.wait(found.values)).whereType<Renderer>().toList();
 }
 
-Future<void> castSheet(BuildContext context, Uri url, String title,
-    VideoPlayerController player) async {
+Future<void> castSheet(
+    BuildContext context, Uri url, String title, NativePlayer player) async {
   var search = discover();
   Renderer? connected;
   bool busy = false;

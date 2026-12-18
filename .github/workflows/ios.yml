@@ -67,12 +67,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --release --no-shrink --no-pub
-      - run: cp build/app/outputs/flutter-apk/app-release.apk FFTV-1.1.0-Android.apk
+      - run: flutter build apk --flavor mobile --release --no-shrink --no-pub
+      - run: cp build/app/outputs/flutter-apk/app-mobile-release.apk FFTV-1.1.0-Android.apk
+      - run: flutter build apk --flavor tv --dart-define=TV=true --release --no-shrink --no-pub
+      - run: cp build/app/outputs/flutter-apk/app-tv-release.apk FFTV-1.1.0-Android-TV.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FFTV-Android
-          path: FFTV-1.1.0-Android.apk
+          path: FFTV-1.1.0-Android*.apk
           if-no-files-found: error
   windows:
     runs-on: windows-2025

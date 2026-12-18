@@ -11,6 +11,9 @@ import UIKit
     GeneratedPluginRegistrant.register(with: self)
     let mediaRegistrar: FlutterPluginRegistrar? = registrar(forPlugin: "FFTVAirPlay")
     mediaRegistrar?.register(AirPlayFactory(), withId: "fftv/airplay")
+    if let registrar = mediaRegistrar {
+      registrar.register(NativePlayerFactory(registrar: registrar), withId: "fftv/video")
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'catalog.dart';
 
+const tvMode = bool.fromEnvironment('TV');
+
 class Library extends ChangeNotifier {
   final Directory root;
   Library(this.root);

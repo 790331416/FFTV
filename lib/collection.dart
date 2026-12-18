@@ -21,7 +21,7 @@ class Settings extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         children: [
                           SwitchListTile(
-                              title: const Text('仅 Wi-Fi 下载'),
+                              title: const Text(tvMode?'仅 Wi-Fi 或有线网络下载':'仅 Wi-Fi 下载'),
                               subtitle: const Text('切到移动网络时暂停下载，在线播放仍可使用流量。'),
                               value: lib.wifi,
                               onChanged: q.wifiOnly),
@@ -143,7 +143,7 @@ class DownloadList extends StatelessWidget {
                         ListView(padding: const EdgeInsets.all(16), children: [
                       SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('仅 Wi-Fi 下载'),
+                          title: const Text(tvMode?'仅 Wi-Fi 或有线网络下载':'仅 Wi-Fi 下载'),
                           value: q.lib.wifi,
                           onChanged: q.wifiOnly),
                       if (groups.isEmpty)

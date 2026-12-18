@@ -7,7 +7,8 @@ import 'offline.dart';
 
 class Home extends StatefulWidget {
   final Downloads q;
-  const Home(this.q, {super.key});
+  final ValueChanged<int>? onTab;
+  const Home(this.q, {super.key, this.onTab});
   @override
   State<Home> createState() => _HomeState();
 }
@@ -79,10 +80,32 @@ class _HomeState extends State<Home> {
               SliverPadding(
                   padding: EdgeInsets.fromLTRB(wide ? 26 : 16, 14, 16, 0),
                   sliver: SliverList.list(children: [
+                    if (!wide)
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            IconButton(
+                                tooltip: '观看历史',
+                                onPressed: () => widget.onTab?.call(2),
+                                icon: const Icon(Icons.history)),
+                            IconButton(
+                                tooltip: '追剧收藏',
+                                onPressed: () => widget.onTab?.call(1),
+                                icon: const Icon(Icons.favorite_border)),
+                            const Brand(),
+                            IconButton(
+                                tooltip: '缓存列表',
+                                onPressed: () => widget.onTab?.call(3),
+                                icon: const Icon(Icons.download_outlined)),
+                            IconButton(
+                                tooltip: '偏好设置',
+                                onPressed: () => widget.onTab?.call(4),
+                                icon: const Icon(Icons.settings_outlined)),
+                          ]),
                     Row(children: [
-                      if (!wide) ...[const Brand(), const SizedBox(width: 14)],
                       Expanded(
                           child: InkWell(
+                              autofocus: tvMode,
                               onTap: search,
                               borderRadius: BorderRadius.circular(24),
                               child: Container(
@@ -198,7 +221,7 @@ class _HomeState extends State<Home> {
   Widget posters(bool wide) => SliverPadding(
       padding: EdgeInsets.fromLTRB(wide ? 26 : 16, 14, 16, 36),
       sliver: SliverLayoutBuilder(builder: (context, c) {
-        final cols = (c.crossAxisExtent / 145)
+        final cols = (c.crossAxisExtent / (tvMode ? 185 : 145))
             .round()
             .clamp(c.crossAxisExtent < 310 ? 2 : 3, 8);
         final h = (c.crossAxisExtent - 12 * (cols - 1)) / cols * 1.43 + 40;
@@ -209,9 +232,14 @@ class _HomeState extends State<Home> {
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12),
             itemCount: items.length,
-            itemBuilder: (_, i) {
+            itemBuilder: (tileContext, i) {
               final f = items[i];
               return InkWell(
+                  onFocusChange: (focused) {
+                    if (focused && tvMode) {
+                      Scrollable.ensureVisible(tileContext, alignment: 0.35);
+                    }
+                  },
                   onTap: () => f.source == '豆瓣'
                       ? search(f.title)
                       : play(context, widget.q, f),

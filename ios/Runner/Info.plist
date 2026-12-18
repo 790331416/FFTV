@@ -6,6 +6,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>FFTV Mobile</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>允许将你主动截取的视频画面保存到相册。</string>
+	<key>UIBackgroundModes</key>
+	<array><string>audio</string></array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>用于发现同一网络的电视并控制投屏。</string>
 	<key>NSAppTransportSecurity</key>

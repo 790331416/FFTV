@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
+import 'native_player.dart';
 import 'catalog.dart';
 import 'common.dart';
 import 'episodes.dart';
@@ -24,9 +24,13 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
   Downloads get q => widget.queue;
   Library get lib => q.lib;
   late Film film;
-  VideoPlayerController? controller;
+  NativePlayer? controller;
   Timer? sleep;
-  bool fullscreen = false, offline = false, loading = true, playingNext = false;
+  bool fullscreen = tvMode,
+      offline = false,
+      loading = true,
+      playingNext = false;
+  bool pip = false;
   String error = '', warning = '';
   int line = 0, index = 0, epoch = 0, lastSaved = -1, lastAnchor = -1;
   int resume = 0;
@@ -120,7 +124,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
       lastAnchor = -1;
       playingNext = false;
     });
-    await old?.dispose();
+    await old?.close();
     if (!mounted || token != epoch) return;
     final job = q.lookup(film, l, i);
     final url = episodes[i].url;
@@ -128,19 +132,17 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
       if (!forceOnline && job?.done == true) true,
       false
     ]) {
-      VideoPlayerController? next;
+      NativePlayer? next;
       try {
         final uri = useFile ? await q.local(job) : await mediaUrl(url);
         if (!mounted || token != epoch) return;
         if (uri == null) continue;
-        next = uri.isScheme('file')
-            ? VideoPlayerController.file(File.fromUri(uri))
-            : VideoPlayerController.networkUrl(uri,
-                httpHeaders: const {'User-Agent': agent},
-                formatHint: uri.path.endsWith('m3u8') ? VideoFormat.hls : null);
+        next = NativePlayer(uri,
+            sharp: lib.data['sharp'] != false && q.unmetered,
+            compatible: lib.data['software'] == true);
         await next.initialize().timeout(const Duration(seconds: 20));
         if (!mounted || token != epoch) {
-          await next.dispose();
+          await next.close();
           return;
         }
         if (from > 0 && from < next.value.duration.inSeconds) {
@@ -148,12 +150,12 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         }
         await next.setPlaybackSpeed((prefs['speed'] as num? ?? 1).toDouble());
         if (!mounted || token != epoch) {
-          await next.dispose();
+          await next.close();
           return;
         }
         await next.play();
         if (!mounted || token != epoch) {
-          await next.dispose();
+          await next.close();
           return;
         }
         controller = next;
@@ -166,7 +168,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         tick();
         return;
       } catch (e) {
-        await next?.dispose();
+        await next?.close();
         if (!mounted || token != epoch) return;
         if (useFile) {
           setState(() => warning = '缓存无法打开，正在尝试在线播放');
@@ -194,6 +196,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     final c = controller;
     if (c == null || playingNext) return;
     final v = c.value;
+    if (pip != c.pip) setState(() => pip = c.pip);
     if (v.hasError) {
       if (error.isEmpty) {
         setState(() {
@@ -249,7 +252,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     sleep?.cancel();
     save();
     controller?.removeListener(tick);
-    controller?.dispose();
+    controller?.close();
     if (fullscreen) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
@@ -281,6 +284,48 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
                     const Text('播放设置', style: heading),
+                    if (controller case final active?) ...[
+                      Wrap(spacing: 8, children: [
+                        ActionChip(
+                            label: const Text('字幕与音轨'),
+                            avatar: const Icon(Icons.subtitles_outlined),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              active.selectTrack(context);
+                            }),
+                        ActionChip(
+                            label: const Text('截图'),
+                            avatar: const Icon(Icons.camera_alt_outlined),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              active.action(context, 'capture');
+                            }),
+                        ActionChip(
+                            label: const Text('画中画'),
+                            avatar: const Icon(Icons.picture_in_picture_alt),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              active.action(context, 'pip');
+                            }),
+                      ]),
+                    ],
+                    for (final option in [
+                      ('sharp', 'Wi-Fi 优先高清'),
+                      ('filter', '广告过滤'),
+                      if (Platform.isAndroid) ('software', '兼容解码（花屏时尝试）')
+                    ])
+                      SwitchListTile(
+                          title: Text(option.$2),
+                          value: lib.data[option.$1] ?? option.$1 != 'software',
+                          onChanged: (v) {
+                            lib.data[option.$1] = v;
+                            Navigator.pop(ctx);
+                            if (episodes.isNotEmpty) {
+                              open(line, index,
+                                  from: controller?.value.position.inSeconds ??
+                                      resume);
+                            }
+                          }),
                     const SizedBox(height: 8),
                     Wrap(spacing: 6, children: [
                       for (final speed in [0.75, 1.0, 1.25, 1.5, 2.0])
@@ -368,7 +413,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         child: Scaffold(
             backgroundColor: Colors.black,
             body: SafeArea(child: LayoutBuilder(builder: (_, c) {
-              if (fullscreen) return screen;
+              if (fullscreen || pip) return screen;
               if (landscape && wide) {
                 return Row(children: [
                   Expanded(child: screen),

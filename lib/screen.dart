@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'library.dart';
+import 'native_player.dart';
 
 class VideoSurface extends StatefulWidget {
-  final VideoPlayerController? controller;
+  final NativePlayer? controller;
   final String title, episode, error;
   final bool fullscreen, expand, loading;
   final VoidCallback toggleFull, retry, options;
@@ -86,116 +88,176 @@ class _VideoSurfaceState extends State<VideoSurface> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return LayoutBuilder(builder: (_, bounds) {
-      final compact = bounds.maxHeight < 192;
-      final controls = visible || c == null || widget.error.isNotEmpty;
-      return Stack(fit: StackFit.expand, children: [
-        if (c != null)
-          ClipRect(
-              child: FittedBox(
-                  fit: widget.expand ? BoxFit.cover : BoxFit.contain,
-                  child: SizedBox.fromSize(
-                      size: c.value.size, child: VideoPlayer(c)))),
-        if (c != null)
-          GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (tap) {
-                final p = tap.localPosition;
-                if ((p.dx - bounds.maxWidth / 2).abs() <= 34 &&
-                    (p.dy - bounds.maxHeight / 2).abs() <= 34) {
-                  toggle();
-                  return;
-                }
-                setState(() {
-                  if (visible) {
-                    visible = false;
-                  } else {
-                    reveal();
-                  }
-                });
-              },
-              onDoubleTapDown: (e) =>
-                  seek(e.localPosition.dx < bounds.maxWidth / 2 ? -10 : 10),
-              onDoubleTap: () {}),
-        if (controls)
-          const IgnorePointer(
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                Colors.black87,
-                Colors.transparent,
-                Colors.transparent,
-                Colors.black87
-              ],
-                          stops: [
-                0,
-                .36,
-                .58,
-                1
-              ])))),
-        if (controls)
-          Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: Row(children: [
-                IconButton(
-                    tooltip: '返回',
-                    onPressed: widget.fullscreen
-                        ? widget.toggleFull
-                        : () => Navigator.maybePop(context),
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 19)),
-                Expanded(
-                    child: Row(children: [
-                  Flexible(
-                      child: Text(widget.title,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600))),
-                  if (widget.episode.isNotEmpty)
-                    ConstrainedBox(
-                        constraints:
-                            BoxConstraints(maxWidth: bounds.maxWidth * .25),
-                        child: Text(' · ${widget.episode}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Color(0xff4bd9f4), fontSize: 13)))
-                ])),
-                if (Platform.isIOS && c != null)
-                  const SizedBox.square(
-                      dimension: 44, child: UiKitView(viewType: 'fftv/airplay'))
-                else if (widget.cast != null)
-                  IconButton(
-                      onPressed: widget.cast,
-                      icon: const Icon(Icons.cast),
-                      tooltip: '投屏'),
-                IconButton(
-                    onPressed: widget.options,
-                    icon: const Icon(Icons.more_horiz),
-                    tooltip: '播放设置')
-              ])),
-        if (widget.error.isNotEmpty)
-          Center(
-              child: TextButton.icon(
-                  onPressed: widget.retry,
-                  icon: const Icon(Icons.refresh),
-                  label: Text('${widget.error} · 重试',
-                      textAlign: TextAlign.center)))
-        else if (widget.loading)
-          const Center(child: CircularProgressIndicator())
-        else if (c != null)
-          playbackControls(c, controls, compact, bounds)
-      ]);
-    });
+    return Focus(
+        autofocus: tvMode,
+        onKeyEvent: remote,
+        child: LayoutBuilder(builder: (_, bounds) {
+          final compact = bounds.maxHeight < 192;
+          final controls = (visible || c == null || widget.error.isNotEmpty) &&
+              c?.pip != true;
+          return Stack(fit: StackFit.expand, children: [
+            if (c != null) ...picture(c, controls),
+            if (c != null)
+              GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (tap) {
+                    final p = tap.localPosition;
+                    if ((p.dx - bounds.maxWidth / 2).abs() <= 34 &&
+                        (p.dy - bounds.maxHeight / 2).abs() <= 34) {
+                      toggle();
+                      return;
+                    }
+                    setState(() {
+                      if (visible) {
+                        visible = false;
+                      } else {
+                        reveal();
+                      }
+                    });
+                  },
+                  onDoubleTapDown: (e) =>
+                      seek(e.localPosition.dx < bounds.maxWidth / 2 ? -10 : 10),
+                  onDoubleTap: () {}),
+            if (controls)
+              const IgnorePointer(
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                    Colors.black87,
+                    Colors.transparent,
+                    Colors.transparent,
+                    Colors.black87
+                  ],
+                              stops: [
+                    0,
+                    .36,
+                    .58,
+                    1
+                  ])))),
+            if (controls)
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: '返回',
+                        onPressed: widget.fullscreen
+                            ? widget.toggleFull
+                            : () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 19)),
+                    Expanded(
+                        child: Row(children: [
+                      Flexible(
+                          child: Text(widget.title,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600))),
+                      if (widget.episode.isNotEmpty)
+                        ConstrainedBox(
+                            constraints:
+                                BoxConstraints(maxWidth: bounds.maxWidth * .25),
+                            child: Text(' · ${widget.episode}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Color(0xff4bd9f4), fontSize: 13)))
+                    ])),
+                    if (Platform.isIOS && c != null)
+                      const SizedBox.square(
+                          dimension: 44,
+                          child: UiKitView(viewType: 'fftv/airplay'))
+                    else if (widget.cast != null)
+                      IconButton(
+                          onPressed: widget.cast,
+                          icon: const Icon(Icons.cast),
+                          tooltip: '投屏'),
+                    IconButton(
+                        onPressed: widget.options,
+                        icon: const Icon(Icons.more_horiz),
+                        tooltip: '播放设置')
+                  ])),
+            if (widget.error.isNotEmpty)
+              Center(
+                  child: TextButton.icon(
+                      onPressed: widget.retry,
+                      icon: const Icon(Icons.refresh),
+                      label: Text('${widget.error} · 重试',
+                          textAlign: TextAlign.center)))
+            else if (widget.loading)
+              const Center(child: CircularProgressIndicator())
+            else if (c != null)
+              playbackControls(c, controls, compact, bounds)
+          ]);
+        }));
   }
 
-  Widget playbackControls(VideoPlayerController c, bool controls, bool compact,
-          BoxConstraints bounds) =>
+  KeyEventResult remote(FocusNode node, KeyEvent event) {
+    final c = widget.controller;
+
+    if (c == null || event is KeyUpEvent) return KeyEventResult.ignored;
+    final k = event.logicalKey;
+    final direct = node.hasPrimaryFocus || !visible;
+    if (k == LogicalKeyboardKey.mediaPlayPause ||
+        (direct &&
+            (k == LogicalKeyboardKey.select ||
+                k == LogicalKeyboardKey.enter ||
+                k == LogicalKeyboardKey.space))) {
+      if (event is KeyDownEvent) toggle();
+    } else if (k == LogicalKeyboardKey.mediaPlay) {
+      c.play();
+    } else if (k == LogicalKeyboardKey.mediaPause) {
+      c.pause();
+    } else if (k == LogicalKeyboardKey.mediaFastForward ||
+        (direct && k == LogicalKeyboardKey.arrowRight)) {
+      seek(10);
+    } else if (k == LogicalKeyboardKey.mediaRewind ||
+        (direct && k == LogicalKeyboardKey.arrowLeft)) {
+      seek(-10);
+    } else if (k == LogicalKeyboardKey.mediaTrackNext) {
+      widget.next?.call();
+    } else if (k == LogicalKeyboardKey.mediaTrackPrevious) {
+      widget.previous?.call();
+    } else if (!visible &&
+        (k == LogicalKeyboardKey.arrowDown ||
+            k == LogicalKeyboardKey.arrowUp)) {
+      setState(reveal);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  List<Widget> picture(NativePlayer c, bool controls) => [
+        IgnorePointer(child: ClipRect(child: LayoutBuilder(builder: (_, area) {
+          final size=c.value.size;
+          final sx=area.maxWidth/size.width,sy=area.maxHeight/size.height;
+          final scale=(sx>sy)==widget.expand?sx:sy;
+          return OverflowBox(minWidth:0,minHeight:0,maxWidth:double.infinity,maxHeight:double.infinity,
+              child:SizedBox.fromSize(size:size*scale,child:c.view()));
+        }))),
+        Positioned(
+            left: 12,
+            right: 12,
+            bottom: controls ? 50 : 14,
+            child: IgnorePointer(
+                child: ValueListenableBuilder(
+                    valueListenable: c,
+                    builder: (_, v, __) => v.caption.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : Text(v.caption.text,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                backgroundColor: Colors.black54))))),
+      ];
+  Widget playbackControls(
+          NativePlayer c, bool controls, bool compact, BoxConstraints bounds) =>
       ValueListenableBuilder<VideoPlayerValue>(
           valueListenable: c,
           builder: (_, v, __) {

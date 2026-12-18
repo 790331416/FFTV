@@ -9,6 +9,10 @@ import 'notice.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (tvMode) {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+  }
   try {
     final library = Library(await getApplicationSupportDirectory())..load();
     final queue = Downloads(library);
@@ -37,6 +41,10 @@ class FFTV extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'FFTV',
         theme: ThemeData(
+            focusColor: tvMode ? const Color(0xff147889) : null,
+            visualDensity: tvMode
+                ? const VisualDensity(horizontal: 2, vertical: 2)
+                : VisualDensity.standard,
             useMaterial3: true,
             colorScheme: scheme,
             scaffoldBackgroundColor: canvas,
@@ -101,7 +109,7 @@ class _ShellState extends State<Shell> {
     final wide = size.width >= 720 && size.height >= 540;
     void select(int i) => setState(() => tab = i);
     final pages = IndexedStack(index: tab, children: [
-      Home(q),
+      Home(q, onTab: select),
       Shelf(q, true),
       Shelf(q, false),
       DownloadList(q),
@@ -121,6 +129,9 @@ class _ShellState extends State<Shell> {
                           label: item.$3)
                   ]),
         body: SafeArea(
+            minimum: tvMode
+                ? const EdgeInsets.symmetric(horizontal: 24, vertical: 14)
+                : EdgeInsets.zero,
             bottom: wide,
             child: Row(children: [
               if (wide)

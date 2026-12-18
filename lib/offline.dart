@@ -76,7 +76,8 @@ class Downloads extends ChangeNotifier {
 
   void updateNetwork(List<ConnectivityResult> types) {
     online = types.any((e) => e != ConnectivityResult.none);
-    unmetered = types.contains(ConnectivityResult.wifi) &&
+    unmetered = (types.contains(ConnectivityResult.wifi) ||
+            tvMode && types.contains(ConnectivityResult.ethernet)) &&
         !types.contains(ConnectivityResult.mobile);
     if (!allowed) _stop();
     notifyListeners();

@@ -11,9 +11,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private lateinit var channel: MethodChannel
     private var asked = false
+    private var playback: PlayerBridge? = null
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        playback = PlayerBridge(this, engine)
         channel = MethodChannel(engine.dartExecutor.binaryMessenger, "com.ffvideo.fftv/downloads")
         channel.setMethodCallHandler { call, reply ->
             when (call.method) {
@@ -50,5 +52,15 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("film")?.let { channel.invokeMethod("open", it) }
+    }
+
+    override fun onStop() {
+        if (!isInPictureInPictureMode) playback?.pause()
+        super.onStop()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        playback?.close()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 }
