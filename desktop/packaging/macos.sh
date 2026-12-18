@@ -10,6 +10,7 @@ bin="$app/Contents/MacOS"
 cp -L "$(brew --prefix ffmpeg)/bin/ffmpeg" "$bin/ffmpeg"
 "$qt/bin/macdeployqt" "$app" -executable="$bin/ffmpeg" -always-overwrite
 test -f "$app/Contents/Frameworks/libmpv.2.dylib"
+python3 packaging/fix_macos.py "$app"
 if find "$app/Contents" -type f \( -name '*.dylib' -o -perm -111 \) -print0 | xargs -0 otool -L 2>/dev/null | grep -E '^[[:space:]]+/(opt/homebrew|usr/local)/'; then
   echo "Unbundled dependencies remain"
   exit 1
