@@ -1,0 +1,111 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:fftv/catalog.dart';
+import 'package:fftv/library.dart';
+import 'package:fftv/offline.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('HLS interrupted, retry, reload, serve locally after origin stops',
+      () async {
+    final root = await Directory.systemTemp.createTemp('fftv-hls-');
+    final fixture = Platform.environment['FFTV_HLS_FIXTURE'];
+    final client = HttpClient();
+    final origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final host = 'http://127.0.0.1:${origin.port}';
+    bool interrupt = true;
+    int first = 0;
+    origin.listen((req) async {
+      final name = req.uri.pathSegments.last;
+      final out = req.response;
+      if (name == 'source.m3u8') {
+        out.write(
+            '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=500\nhigh.m3u8\n');
+      } else if (name == 'high.m3u8') {
+        if (fixture != null) {
+          out.add(await File('$fixture/high.m3u8').readAsBytes());
+        } else {
+          out.write(
+              '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\n0.ts\n#EXTINF:2,\n1.ts\n#EXT-X-ENDLIST\n');
+        }
+      } else if (name == '1.ts' && interrupt) {
+        out.statusCode = 404;
+      } else if (name.endsWith('.ts')) {
+        if (name == '0.ts') first++;
+        out.add(fixture == null
+            ? utf8.encode(name)
+            : await File('$fixture/$name').readAsBytes());
+      } else {
+        out.statusCode = 404;
+      }
+      await out.close();
+    });
+    final f = Film('测试', {
+      'vod_id': 31,
+      'vod_name': '本地样片',
+      'vod_play_url': '第1集\$$host/source.m3u8'
+    });
+    final q = Downloads(Library(root));
+    final id = cacheId(f, 0, 0);
+    final d = Directory('${root.path}/media/$id');
+    await d.create(recursive: true);
+    try {
+      await expectLater(
+          saveMedia(client, Uri.parse('$host/source.m3u8'), d, (_) {}),
+          throwsA(isA<HttpException>()
+              .having((e) => e.message, 'status', 'HTTP 404')));
+      interrupt = false;
+      q.updateNetwork([ConnectivityResult.wifi]);
+      final complete = Completer<void>();
+      q.addListener(() {
+        if (q.jobs[id]?.done == true && !complete.isCompleted) {
+          complete.complete();
+        }
+      });
+      q.enqueue(f, 0, [0]);
+      await complete.future.timeout(const Duration(seconds: 7));
+      expect(first, 1);
+      await origin.close(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      final restored = Downloads(Library(root)..load())..restore();
+      final uri = (await restored.local(restored.jobs[id]))!;
+      final list = await fetch(uri);
+      expect(list, contains('1.ts'));
+      expect(list, isNot(contains(host)));
+      final firstPart =
+          await (await (await client.getUrl(uri.resolve('0.ts'))).close())
+              .expand((l) => l)
+              .toList();
+      expect(
+          firstPart,
+          fixture == null
+              ? utf8.encode('0.ts')
+              : await File('$fixture/0.ts').readAsBytes());
+      if (fixture != null) {
+        final result =
+            await Process.run(Platform.environment['FFTV_FFPROBE']!, [
+          '-v',
+          'error',
+          '-show_entries',
+          'stream=codec_name',
+          '-of',
+          'csv=p=0',
+          uri.toString()
+        ]);
+        expect(result.exitCode, 0, reason: result.stderr.toString());
+        expect(result.stdout, contains('h264'));
+      }
+      await restored.remove([restored.jobs[id]!]);
+      expect(d.existsSync(), isFalse);
+      restored.dispose();
+    } finally {
+      q.dispose();
+      client.close(force: true);
+      await origin.close(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await root.delete(recursive: true);
+    }
+  });
+}

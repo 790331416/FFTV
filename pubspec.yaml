@@ -1,0 +1,33 @@
+name: fftv
+description: "FFTV 手机与平板播放器"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  video_player: 2.9.5
+  path_provider: 2.1.5
+  connectivity_plus: 6.1.5
+  crypto: ^3.0.3
+  xml: ^6.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: 0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/brand.png
+  remove_alpha_ios: true
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand.png

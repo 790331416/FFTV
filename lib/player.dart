@@ -1,0 +1,482 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
+import 'catalog.dart';
+import 'common.dart';
+import 'episodes.dart';
+import 'library.dart';
+import 'offline.dart';
+import 'screen.dart';
+import 'cast.dart';
+
+class Watch extends StatefulWidget {
+  final Downloads queue;
+  final Film initial;
+  final int? line, index;
+  const Watch(this.queue, this.initial, {super.key, this.line, this.index});
+  @override
+  State<Watch> createState() => _WatchState();
+}
+
+class _WatchState extends State<Watch> with WidgetsBindingObserver {
+  Downloads get q => widget.queue;
+  Library get lib => q.lib;
+  late Film film;
+  VideoPlayerController? controller;
+  Timer? sleep;
+  bool fullscreen = false, offline = false, loading = true, playingNext = false;
+  String error = '', warning = '';
+  int line = 0, index = 0, epoch = 0, lastSaved = -1, lastAnchor = -1;
+  int resume = 0;
+  Uri? online;
+  Json get prefs => lib.config(film);
+  List<Episode> get episodes => film.lines.isEmpty ? [] : film.lines[line];
+  String get label => episodes.isEmpty
+      ? film.title
+      : '${film.title} · ${episodeName(film, line, index)}';
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final seed = widget.initial;
+    final saved = lib.programs[seed.key];
+    film = saved != null ? Film.read(saved) : seed;
+    final rec = lib.history[film.key];
+    line = widget.line ?? rec?['line'] ?? 0;
+    index = widget.index ?? rec?['index'] ?? 0;
+    if (line == rec?['line'] && index == rec?['index']) {
+      resume = rec['position'];
+    }
+    if (film.lines.isNotEmpty) {
+      line = line.clamp(0, film.lines.length - 1);
+      index = index.clamp(0, episodes.length - 1);
+      open(line, index, from: resume);
+    }
+    refresh();
+  }
+
+  Future<void> refresh() async {
+    try {
+      final detail = await lib.api.detail(film);
+      if (!mounted) return;
+      final needOpen = film.lines.isEmpty;
+      final unavailable = q.jobs.values.where((j) => j.film == film.key).any(
+          (j) =>
+              j.line >= detail.lines.length ||
+              j.index >= detail.lines[j.line].length ||
+              detail.lines[j.line][j.index].name !=
+                  film.lines[j.line][j.index].name);
+      if (unavailable ||
+          !needOpen &&
+              (line >= detail.lines.length ||
+                  index >= detail.lines[line].length ||
+                  detail.lines[line][index].name != episodes[index].name)) {
+        setState(() => warning = '来源的剧集顺序有变化，已保留本地选集');
+        return;
+      }
+      final changed =
+          !needOpen && detail.lines[line][index].url != episodes[index].url;
+      setState(() {
+        film = detail;
+        warning = '';
+      });
+      if (needOpen || changed && error.isNotEmpty) {
+        final l = line.clamp(0, film.lines.length - 1);
+        open(l, index.clamp(0, film.lines[l].length - 1), from: resume);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (film.lines.isEmpty) {
+          error = errorLabel(e);
+          loading = false;
+        } else {
+          warning = '选集刷新失败，保留本地列表';
+        }
+      });
+    }
+  }
+
+  Future<void> open(int l, int i,
+      {int from = 0, bool forceOnline = false}) async {
+    final token = ++epoch;
+    final old = controller;
+    if (old != null) {
+      save();
+      old.removeListener(tick);
+      controller = null;
+    }
+    setState(() {
+      line = l;
+      index = i;
+      resume = from;
+      loading = true;
+      error = '';
+      online = null;
+      offline = false;
+      lastSaved = -1;
+      lastAnchor = -1;
+      playingNext = false;
+    });
+    await old?.dispose();
+    if (!mounted || token != epoch) return;
+    final job = q.lookup(film, l, i);
+    final url = episodes[i].url;
+    for (final useFile in [
+      if (!forceOnline && job?.done == true) true,
+      false
+    ]) {
+      VideoPlayerController? next;
+      try {
+        final uri = useFile ? await q.local(job) : await mediaUrl(url);
+        if (!mounted || token != epoch) return;
+        if (uri == null) continue;
+        next = uri.isScheme('file')
+            ? VideoPlayerController.file(File.fromUri(uri))
+            : VideoPlayerController.networkUrl(uri,
+                httpHeaders: const {'User-Agent': agent},
+                formatHint: uri.path.endsWith('m3u8') ? VideoFormat.hls : null);
+        await next.initialize().timeout(const Duration(seconds: 20));
+        if (!mounted || token != epoch) {
+          await next.dispose();
+          return;
+        }
+        if (from > 0 && from < next.value.duration.inSeconds) {
+          await next.seekTo(Duration(seconds: from));
+        }
+        await next.setPlaybackSpeed((prefs['speed'] as num? ?? 1).toDouble());
+        if (!mounted || token != epoch) {
+          await next.dispose();
+          return;
+        }
+        await next.play();
+        if (!mounted || token != epoch) {
+          await next.dispose();
+          return;
+        }
+        controller = next;
+        next.addListener(tick);
+        setState(() {
+          loading = false;
+          offline = useFile;
+          online = useFile ? null : uri;
+        });
+        tick();
+        return;
+      } catch (e) {
+        await next?.dispose();
+        if (!mounted || token != epoch) return;
+        if (useFile) {
+          setState(() => warning = '缓存无法打开，正在尝试在线播放');
+          continue;
+        }
+        if (episodes[i].url != url) {
+          await open(l, i, from: from, forceOnline: true);
+          return;
+        }
+        setState(() {
+          loading = false;
+          error = e is PlatformException ? '无法播放，请重试或切换线路' : errorLabel(e);
+        });
+      }
+    }
+  }
+
+  void save() {
+    final v = controller?.value;
+    if (v == null || !v.isInitialized) return;
+    lib.remember(film, line, index, v.position.inSeconds, v.duration.inSeconds);
+  }
+
+  void tick() {
+    final c = controller;
+    if (c == null || playingNext) return;
+    final v = c.value;
+    if (v.hasError) {
+      if (error.isEmpty) {
+        setState(() {
+          resume = v.position.inSeconds;
+          error = '播放中断，请重试或切换线路';
+        });
+      }
+      return;
+    }
+    final pos = v.position.inSeconds, duration = v.duration.inSeconds;
+    if (duration <= 0) return;
+    final intro = prefs['intro'] ?? 0, outro = prefs['outro'] ?? 0;
+    if (lastSaved == -1 && pos < intro && intro < duration) {
+      c.seekTo(Duration(seconds: intro));
+    }
+    if (lastSaved < 0 ||
+        (pos - lastSaved).abs() >= 8 ||
+        !v.isPlaying && lastSaved != pos) {
+      lastSaved = pos;
+      save();
+    }
+    final anchor = index + (pos * 2 >= duration ? 1 : 0);
+    if (prefs['auto'] == true && lastAnchor != anchor) {
+      lastAnchor = anchor;
+      q.enqueue(film, line, autoWindow(index, episodes.length, pos, duration),
+          auto: true);
+    }
+    if ((v.isCompleted ||
+            (outro > 0 && outro < duration && pos >= duration - outro)) &&
+        lib.autoplay &&
+        index + 1 < episodes.length) {
+      playingNext = true;
+      open(line, index + 1);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) save();
+  }
+
+  void full() {
+    setState(() => fullscreen = !fullscreen);
+    SystemChrome.setEnabledSystemUIMode(
+        fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    epoch++;
+    sleep?.cancel();
+    save();
+    controller?.removeListener(tick);
+    controller?.dispose();
+    if (fullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+    super.dispose();
+  }
+
+  Future<void> options() async {
+    await showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (ctx) => StatefulBuilder(builder: (ctx, change) {
+              Widget step(String title, String key) => ListTile(
+                  title: Text(title),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                        onPressed: () => change(() =>
+                            prefs[key] = ((prefs[key] ?? 0) - 5).clamp(0, 600)),
+                        icon: const Icon(Icons.remove_circle_outline)),
+                    Text('${prefs[key] ?? 0} 秒'),
+                    IconButton(
+                        onPressed: () => change(() =>
+                            prefs[key] = ((prefs[key] ?? 0) + 5).clamp(0, 600)),
+                        icon: const Icon(Icons.add_circle_outline))
+                  ]));
+              return SafeArea(
+                  child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                    const Text('播放设置', style: heading),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 6, children: [
+                      for (final speed in [0.75, 1.0, 1.25, 1.5, 2.0])
+                        ChoiceChip(
+                            label: Text('$speed×'),
+                            selected: (prefs['speed'] ?? 1) == speed,
+                            onSelected: (_) {
+                              change(() => prefs['speed'] = speed);
+                              controller?.setPlaybackSpeed(speed);
+                            })
+                    ]),
+                    SwitchListTile(
+                        title: const Text('铺满画面'),
+                        value: prefs['fill'] == true,
+                        onChanged: (v) {
+                          change(() => prefs['fill'] = v);
+                          setState(() {});
+                        }),
+                    SwitchListTile(
+                        title: const Text('自动连播'),
+                        value: lib.autoplay,
+                        onChanged: (v) =>
+                            change(() => lib.data['autoplay'] = v)),
+                    step('跳过片头', 'intro'),
+                    step('跳过片尾', 'outro'),
+                    const ListTile(title: Text('定时暂停')),
+                    Wrap(spacing: 7, children: [
+                      for (final t in [0, 15, 30, 60, 90])
+                        ActionChip(
+                            label: Text(t == 0 ? '取消' : '$t 分钟'),
+                            onPressed: () {
+                              sleep?.cancel();
+                              if (t > 0) {
+                                sleep = Timer(Duration(minutes: t),
+                                    () => controller?.pause());
+                              }
+                              Navigator.pop(ctx);
+                              message(context, t == 0 ? '已取消定时' : '$t 分钟后暂停');
+                            })
+                    ]),
+                    const SizedBox(height: 14)
+                  ]));
+            }));
+    lib.commit();
+  }
+
+  void retry() {
+    if (episodes.isEmpty) {
+      setState(() {
+        loading = true;
+        error = '';
+      });
+      refresh();
+    } else {
+      open(line, index, from: resume, forceOnline: offline);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.aspectRatio > 1.18;
+    final wide = size.width >= 760 && size.height >= 500;
+    final screen = VideoSurface(
+        controller: controller,
+        title: film.title,
+        episode: episodes.isEmpty ? '' : episodeName(film, line, index),
+        fullscreen: fullscreen,
+        expand: prefs['fill'] == true,
+        loading: loading,
+        error: error,
+        retry: retry,
+        toggleFull: full,
+        options: options,
+        cast: online == null
+            ? null
+            : () => castSheet(context, online!, label, controller!),
+        previous: index > 0 ? () => open(line, index - 1) : null,
+        next: index + 1 < episodes.length ? () => open(line, index + 1) : null);
+    return PopScope(
+        canPop: !fullscreen,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped && fullscreen) full();
+        },
+        child: Scaffold(
+            backgroundColor: Colors.black,
+            body: SafeArea(child: LayoutBuilder(builder: (_, c) {
+              if (fullscreen) return screen;
+              if (landscape && wide) {
+                return Row(children: [
+                  Expanded(child: screen),
+                  SizedBox(
+                      width: (c.maxWidth * .34).clamp(308, 450),
+                      child: details())
+                ]);
+              }
+              if (landscape && c.maxHeight < 500) return screen;
+              return Column(children: [
+                SizedBox(
+                    height: (c.maxWidth * 9 / 16).clamp(0, c.maxHeight * .55),
+                    child: screen),
+                Expanded(child: details())
+              ]);
+            }))));
+  }
+
+  Widget details() {
+    final config = prefs;
+    return ColoredBox(
+        color: canvas,
+        child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 42),
+            children: [
+              Text(film.title, style: heading),
+              const SizedBox(height: 6),
+              Text(
+                  [
+                    film.source,
+                    film.info,
+                    if (offline) '本地缓存',
+                    if (episodes.isNotEmpty) episodeName(film, line, index)
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  style: small),
+              if (film.intro.isNotEmpty)
+                ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('剧情简介'),
+                    children: [Text(film.intro, style: small)]),
+              if (warning.isNotEmpty)
+                TextButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(warning)),
+              Wrap(spacing: 8, children: [
+                ActionChip(
+                    avatar: Icon(
+                        lib.saved.containsKey(film.key)
+                            ? Icons.bookmark
+                            : Icons.bookmark_outline,
+                        size: 18),
+                    label: Text(lib.saved.containsKey(film.key) ? '已收藏' : '收藏'),
+                    onPressed: () => setState(() => lib.favorite(film))),
+                if (episodes.isNotEmpty)
+                  ActionChip(
+                      avatar: const Icon(Icons.download_outlined, size: 18),
+                      label: const Text('缓存选集'),
+                      onPressed: () =>
+                          chooseDownloads(context, q, film, line, index)),
+                ActionChip(
+                    avatar: const Icon(Icons.tune, size: 18),
+                    label: const Text('设置'),
+                    onPressed: options)
+              ]),
+              if (episodes.isNotEmpty) ...[
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: accent,
+                    title: Text(config['auto'] == true ? '自动缓存已开启' : '自动缓存已关闭',
+                        style: TextStyle(
+                            color: config['auto'] == true ? accent : subtle)),
+                    subtitle: const Text('优先下一集，向后最多 100 集', style: small),
+                    value: config['auto'] == true,
+                    onChanged: (v) {
+                      setState(() => config['auto'] = v);
+                      lib.commit();
+                      lastAnchor = -1;
+                      if (v) {
+                        tick();
+                      } else {
+                        q.cancelAuto(film);
+                      }
+                    }),
+                if (film.lines.length > 1)
+                  SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        for (int l = 0; l < film.lines.length; l++)
+                          Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                  label: Text('线路 ${l + 1}'),
+                                  selected: line == l,
+                                  onSelected: (_) {
+                                    if (l != line) {
+                                      open(
+                                          l,
+                                          index.clamp(
+                                              0, film.lines[l].length - 1),
+                                          from: controller
+                                                  ?.value.position.inSeconds ??
+                                              resume);
+                                    }
+                                  }))
+                      ])),
+                EpisodeGrid(film, line, index, q, (i) => open(line, i))
+              ],
+            ]));
+  }
+}
