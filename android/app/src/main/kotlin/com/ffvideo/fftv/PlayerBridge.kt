@@ -157,12 +157,21 @@ private class Session(private val host: Activity, call: MethodCall, original: Or
         val legacy = call.argument<Boolean>("original")==true
         val factory = if(legacy) DataSource.Factory { CachedSpanSource(original) } else DefaultDataSource.Factory(host,http)
         val source = DefaultMediaSourceFactory(factory)
-        player = ExoPlayer.Builder(host,renderer).setTrackSelector(selector).setMediaSourceFactory(source)
-            .setHandleAudioBecomingNoisy(true).setAudioAttributes(AudioAttributes.DEFAULT,true).build()
+        val builder = ExoPlayer.Builder(host,renderer).setTrackSelector(selector).setMediaSourceFactory(source)
+            .setHandleAudioBecomingNoisy(true).setAudioAttributes(AudioAttributes.DEFAULT,true)
+        if (call.argument<Boolean>("online")==true) {
+            val loadControl = DefaultLoadControl.Builder()
+                .setBufferDurationsMs(30_000, 60_000, 800, 1_500)
+                .setBackBuffer(10_000, true)
+                .setTargetBufferBytes(48 * 1024 * 1024)
+                .build()
+            builder.setLoadControl(loadControl)
+        }
+        player = builder.build()
         player.addListener(this)
         val media=MediaItem.Builder().setUri(call.argument<String>("url")!!)
         if (call.argument<Boolean>("hls")==true) media.setMimeType(MimeTypes.APPLICATION_M3U8)
-        player.setMediaItem(media.build())
+        player.setMediaItem(media.build(), call.argument<Number>("startMs")?.toLong() ?: 0L)
         player.prepare()
     }
     override fun onCues(cues: CueGroup) {
@@ -182,6 +191,7 @@ private class Session(private val host: Activity, call: MethodCall, original: Or
     fun state(pip: Boolean): Map<String,Any?> {
         val size = player.videoSize
         return mapOf("position" to player.currentPosition.coerceAtLeast(0),"duration" to player.duration.coerceAtLeast(0),
+            "bufferedMs" to (player.bufferedPosition - player.currentPosition).coerceAtLeast(0),
             "width" to size.width,"height" to size.height,"pip" to pip,"subtitle" to subtitle,
             "ready" to (player.playbackState!=Player.STATE_IDLE && (player.duration>0 || player.playbackState==Player.STATE_READY)),
             "playing" to player.playWhenReady,"buffering" to (player.playbackState==Player.STATE_BUFFERING),

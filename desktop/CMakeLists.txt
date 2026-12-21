@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(FFVideo VERSION 1.1.0 LANGUAGES CXX)
+project(FFVideo VERSION 1.1.1 LANGUAGES CXX)
 
 # 设置 C++ 标准
 set(CMAKE_CXX_STANDARD 20)
@@ -36,6 +36,7 @@ set(SOURCES
     src/ui/DownloadsDialog.cpp
     src/ui/HistorySidebar.cpp
     src/ui/SettingsSidebar.cpp
+    src/ui/ReleaseUpdates.cpp
     src/ui/SearchResultsPage.cpp
     src/ui/VideoDetailDialog.cpp
     src/ui/VideoPlayerPage.cpp

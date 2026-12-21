@@ -9,12 +9,15 @@
 #include <QSignalBlocker>
 #include "../core/ApiClient.h"
 
+QWidget *releaseSettings(QWidget *parent);
+
 SettingsSidebar::SettingsSidebar(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::SettingsSidebar)
     , m_configManager(new ConfigManager(this))
 {
     ui->setupUi(this);
+    ui->verticalLayout->addWidget(releaseSettings(this));
     createApiCheckboxes();
     setupConnections();
     loadSettings();

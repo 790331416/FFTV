@@ -24,7 +24,7 @@ private final class Playback: NSObject {
         player = AVPlayer(url: url)
         super.init()
         player.allowsExternalPlayback = true
-        if sharp { item.preferredForwardBufferDuration = 12 }
+        if sharp { item.preferredForwardBufferDuration = 40 }
         NotificationCenter.default.addObserver(self, selector: #selector(finished),
                                                 name: .AVPlayerItemDidPlayToEndTime, object: item)
     }
@@ -38,7 +38,10 @@ private final class Playback: NSObject {
         let size = item.presentationSize
         let duration = item.duration.seconds
         let pos = player.currentTime().seconds
-        return ["position": pos.isFinite ? Int(max(0, pos) * 1000) : 0,
+        let range = item.loadedTimeRanges.first { CMTimeRangeContainsTime($0.timeRangeValue, time: player.currentTime()) }
+        let ahead = range.map { CMTimeRangeGetEnd($0.timeRangeValue).seconds - pos } ?? 0
+        return ["bufferedMs": ahead.isFinite ? Int(max(0, ahead) * 1000) : 0,
+                "position": pos.isFinite ? Int(max(0, pos) * 1000) : 0,
                 "duration": duration.isFinite ? Int(max(0, duration) * 1000) : 0,
                 "width": size.width, "height": size.height, "ready": item.status == .readyToPlay,
                 "error": item.error?.localizedDescription ?? "", "ended": ended,

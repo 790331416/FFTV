@@ -1,4 +1,4 @@
-name: FFTV 1.1.0
+name: FFTV 1.1.1
 on:
   workflow_dispatch:
   push:
@@ -41,16 +41,16 @@ jobs:
           set -eu
           cd build/ios/iphoneos
           lipo Runner.app/Runner -verify_arch arm64
-          test "$(plutil -extract CFBundleShortVersionString raw Runner.app/Info.plist)" = 1.1.0
+          test "$(plutil -extract CFBundleShortVersionString raw Runner.app/Info.plist)" = 1.1.1
           plutil -p Runner.app/Info.plist | grep -A4 UIDeviceFamily
           mkdir Payload
           ditto Runner.app Payload/Runner.app
-          ditto -c -k --keepParent Payload FFTV-1.1.0-iOS-unsigned.ipa
-          unzip -tq FFTV-1.1.0-iOS-unsigned.ipa
+          ditto -c -k --keepParent Payload FFTV-1.1.1-iOS-unsigned.ipa
+          unzip -tq FFTV-1.1.1-iOS-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: FFTV-iOS
-          path: build/ios/iphoneos/FFTV-1.1.0-iOS-unsigned.ipa
+          path: build/ios/iphoneos/FFTV-1.1.1-iOS-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
   android:
@@ -72,13 +72,13 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter test --no-pub --dart-define=TV=true
       - run: flutter build apk --flavor mobile --release --no-shrink --no-pub
-      - run: cp build/app/outputs/flutter-apk/app-mobile-release.apk FFTV-1.1.0-Android.apk
+      - run: cp build/app/outputs/flutter-apk/app-mobile-release.apk FFTV-1.1.1-Android.apk
       - run: flutter build apk --flavor tv --dart-define=TV=true --release --no-shrink --no-pub
-      - run: cp build/app/outputs/flutter-apk/app-tv-release.apk FFTV-1.1.0-Android-TV.apk
+      - run: cp build/app/outputs/flutter-apk/app-tv-release.apk FFTV-1.1.1-Android-TV.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FFTV-Android
-          path: FFTV-1.1.0-Android*.apk
+          path: FFTV-1.1.1-Android*.apk
           if-no-files-found: error
   windows:
     runs-on: windows-2025
@@ -126,8 +126,6 @@ jobs:
   release:
     needs: [ios, android, windows, macos]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -137,24 +135,13 @@ jobs:
         working-directory: packages
         run: |
           set -euo pipefail
-          for file in FFTV-1.1.0-{Android.apk,Android-TV.apk,iOS-unsigned.ipa,Windows-x64.exe,macOS-arm64.dmg}; do
+          for file in FFTV-1.1.1-{Android.apk,Android-TV.apk,iOS-unsigned.ipa,Windows-x64.exe,macOS-arm64.dmg}; do
             test -s "$file"
           done
-          sha256sum FFTV-1.1.0-* > SHA256SUMS.txt
+          sha256sum FFTV-1.1.1-* > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FFTV-1.1.0-all
+          name: FFTV-1.1.1-all
           path: packages/
           if-no-files-found: error
-      - name: Prepare the draft only if this version has no release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if gh release view v1.1.0 >/dev/null 2>&1; then
-            echo 'Keeping existing v1.1.0 release and assets'
-            exit 0
-          fi
-          gh release create v1.1.0 packages/* --draft --prerelease --target "$GITHUB_SHA" --title "FFTV 1.1.0" --notes "Android 手机和平板、Android TV、iPhone 和 iPad、Windows x64、macOS Apple Silicon。安卓为测试签名，独立安装，不能覆盖旧原生版。iOS 为未签名 IPA，需签名后安装。Mac 版未公证。请保留原应用和缓存，校验见 SHA256SUMS.txt。"

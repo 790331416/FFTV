@@ -140,31 +140,41 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     if (!mounted || token != epoch) return;
     final job = q.lookup(film, l, i);
     final url = episodes[i].url;
-    final filtering =
-        lib.data['filter'] != false && url.toLowerCase().contains('.m3u8');
-    for (final (cached, filtered) in [
+    final hlsUrl = url.toLowerCase().contains('.m3u8');
+    final filtering = lib.data['filter'] != false && hlsUrl;
+    final accelerate = Platform.isAndroid && q.unmetered && hlsUrl;
+    for (final (cached, session) in [
       if (!forceOnline && job?.done == true) (true, false),
-      if (filtering) (false, true),
+      if (filtering || accelerate) (false, true),
       (false, false)
     ]) {
       NativePlayer? next;
       try {
+        q.setStreaming(!cached, buffering: !cached);
         final uri = cached ? await q.local(job) : await mediaUrl(url);
         if (!mounted || token != epoch) return;
         if (uri == null) continue;
         next = NativePlayer(uri,
             original: cached && job?.original == true,
             hls: cached && job?.originalHls == true,
-            filter: filtered,
+            filter: session && filtering,
+            allowReadAhead: session && accelerate ? () => q.unmetered : null,
             sharp: lib.data['sharp'] != false && q.unmetered,
             compatible: lib.data['software'] == true);
-        await next.initialize().timeout(const Duration(seconds: 20));
+        await next
+            .initialize(startSeconds: from)
+            .timeout(const Duration(seconds: 20));
         if (!mounted || token != epoch) {
           await next.close();
           return;
         }
-        if (from > 0 && from < next.value.duration.inSeconds) {
-          await next.seekTo(Duration(seconds: from));
+        if (from > 0) {
+          if (from >= next.value.duration.inSeconds &&
+              next.value.duration > Duration.zero) {
+            await next.seekTo(Duration.zero);
+          } else if (!Platform.isAndroid) {
+            await next.seekTo(Duration(seconds: from));
+          }
         }
         await next.setPlaybackSpeed((prefs['speed'] as num? ?? 1).toDouble());
         if (!mounted || token != epoch) {
@@ -189,7 +199,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
       } catch (e) {
         await next?.close();
         if (!mounted || token != epoch) return;
-        if (filtered) continue;
+        if (session) continue;
         if (cached) {
           setState(() => warning = '缓存无法打开，正在尝试在线播放');
           continue;
@@ -198,6 +208,7 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
           await open(l, i, from: from, forceOnline: true);
           return;
         }
+        q.setStreaming(false);
         setState(() {
           loading = false;
           error = e is PlatformException ? '无法播放，请重试或切换线路' : errorLabel(e);
@@ -216,6 +227,17 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     final c = controller;
     if (c == null || playingNext) return;
     final v = c.value;
+    final speed = (prefs['speed'] as num?) ?? 1;
+    q.setStreaming(
+        !offline &&
+            !v.hasError &&
+            !v.isCompleted &&
+            (v.isPlaying || v.isBuffering),
+        bufferedMs: (c.bufferedMs / speed).floor(),
+        buffering: v.isBuffering,
+        bufferedToEnd: v.duration > Duration.zero &&
+            v.position.inMilliseconds + c.bufferedMs >=
+                v.duration.inMilliseconds - 250);
     if (Platform.isAndroid && pip != c.pip) setState(() => pip = c.pip);
     if (v.hasError) {
       if (error.isEmpty) {
@@ -299,6 +321,10 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
     save();
     controller?.removeListener(tick);
     controller?.close();
+    final downloads = q;
+    if (downloads.streaming) {
+      scheduleMicrotask(() => downloads.setStreaming(false));
+    }
     if (fullscreen) applyVideoLayout(false);
     super.dispose();
   }

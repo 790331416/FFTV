@@ -21,6 +21,24 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         playback = PlayerBridge(this, engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "com.ffvideo.fftv/updates")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "info" -> result.success(mapOf(
+                        "version" to packageManager.getPackageInfo(packageName, 0).versionName,
+                        "package" to packageName))
+                    "open" -> {
+                        val uri = android.net.Uri.parse(call.arguments as String)
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(engine.dartExecutor.binaryMessenger, "com.ffvideo.fftv/subtitles")
             .setMethodCallHandler { call, result ->
                 if (call.method == "pick") pickSubtitle(result) else result.notImplemented()
@@ -41,10 +59,11 @@ class MainActivity : FlutterActivity() {
                     val update = Intent(this, TransferService::class.java)
                         .putExtra("film", call.argument<String>("film"))
                         .putExtra("title", call.argument<String>("title"))
+                        .putExtra("detail", call.argument<String>("detail"))
                         .putExtra("percent", call.argument<Int>("percent") ?: 0)
                     try {
                         startForegroundService(update)
-                        reply.success(null)
+                        reply.success(android.os.Process.getElapsedCpuTime())
                     } catch (e: IllegalStateException) {
                         reply.error("foreground", "请打开应用以继续后台下载", null)
                     }

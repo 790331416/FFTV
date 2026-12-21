@@ -14,6 +14,18 @@ import UIKit
     if let registrar = mediaRegistrar {
       registrar.register(NativePlayerFactory(registrar: registrar), withId: "fftv/video")
       let subtitles = FlutterMethodChannel(name: "com.ffvideo.fftv/subtitles", binaryMessenger: registrar.messenger())
+      let updates = FlutterMethodChannel(name: "com.ffvideo.fftv/updates", binaryMessenger: registrar.messenger())
+      updates.setMethodCallHandler { call, result in
+        switch call.method {
+        case "info":
+          result(["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                  "package": "ios"])
+        case "open":
+          guard let link = call.arguments as? String, let url = URL(string: link) else { result(false); return }
+          UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
       let picker = SubtitlePicker()
       subtitles.setMethodCallHandler { [weak self] call, result in
         guard call.method == "pick" else { result(FlutterMethodNotImplemented); return }

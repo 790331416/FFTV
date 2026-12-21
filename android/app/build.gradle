@@ -31,7 +31,10 @@ android {
 
     flavorDimensions "device"
     productFlavors {
-        mobile { dimension "device" }
+        mobile {
+            dimension "device"
+            applicationIdSuffix ".stable"
+        }
         preview {
             dimension "device"
             applicationIdSuffix ".preview"
@@ -39,17 +42,16 @@ android {
         upgrade {
             dimension "device"
             applicationId "com.ffvideo.app"
-            versionCode 31000110
+            versionCode 31000111
         }
         tv {
             dimension "device"
-            applicationIdSuffix ".tv"
+            applicationIdSuffix ".tv.stable"
         }
     }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // CI artifacts are re-signed offline before publishing stable APKs.
             signingConfig = signingConfigs.debug
         }
     }

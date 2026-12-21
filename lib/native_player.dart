@@ -15,11 +15,14 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   final Uri url;
   final bool sharp, compatible, original, hls, filter;
   final playlist = PlaylistSession();
+  final bool Function()? allowReadAhead;
+  int bufferedMs = 0;
   NativePlayer(this.url,
       {required this.sharp,
       required this.compatible,
       this.original = false,
       this.hls = false,
+      this.allowReadAhead,
       this.filter = false})
       : super(const VideoPlayerValue.uninitialized());
   bool closed = false, polling = false;
@@ -28,13 +31,18 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   bool pip = false;
   Future<T?> call<T>(String method, [Map<String, dynamic> args = const {}]) =>
       channel.invokeMethod<T>(method, {'id': id, ...args});
-  Future<void> initialize() async {
-    final playUrl = filter && url.path.toLowerCase().endsWith('.m3u8')
-        ? await playlist.start(url)
+  Future<void> initialize({int startSeconds = 0}) async {
+    final useSession = url.path.toLowerCase().endsWith('.m3u8') &&
+        (filter || allowReadAhead != null);
+    final playUrl = useSession
+        ? await playlist.start(url,
+            filter: filter, allowReadAhead: allowReadAhead)
         : url;
     await call('create', {
       'url': playUrl.toString(),
       'original': original,
+      'startMs': startSeconds * 1000,
+      'online': !original && webUrl(url.toString()) && url.host != '127.0.0.1',
       'hls': hls || url.path.toLowerCase().endsWith('.m3u8'),
       'sharp': sharp,
       'software': compatible,
@@ -65,6 +73,8 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
         return;
       }
       final wasPip = pip;
+      final oldBuffer = bufferedMs;
+      bufferedMs = (state['bufferedMs'] as num?)?.toInt() ?? 0;
       pip = state['pip'] == true;
       final subtitle =
           external?.at(state['position']) ?? state['subtitle'] ?? '';
@@ -84,7 +94,7 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
               start: Duration.zero,
               end: Duration.zero));
       // 暂停时位置不变，ValueNotifier 会忽略相等的播放状态，但窗口仍需切换布局。
-      if (wasPip != pip && updated == value) {
+      if ((wasPip != pip || oldBuffer != bufferedMs) && updated == value) {
         notifyListeners();
       } else {
         value = updated;
@@ -102,6 +112,7 @@ class NativePlayer extends ValueNotifier<VideoPlayerValue> {
   Future<void> play() => call<void>('play');
   Future<void> seekTo(Duration to) =>
       call<void>('seek', {'position': to.inMilliseconds});
+
   Future<void> setPlaybackSpeed(double rate) =>
       call<void>('speed', {'speed': rate});
   Future<void> close() async {

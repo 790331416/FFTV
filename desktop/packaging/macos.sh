@@ -18,9 +18,9 @@ fi
 codesign --force --deep --sign - "$app"
 codesign --verify --strict --deep "$app"
 "$bin/ffmpeg" -version
-test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 1.1.0
+test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 1.1.1
 mkdir -p dist dmg
 ditto "$app" dmg/FFTV.app
 ln -s /Applications dmg/Applications
-hdiutil create -volname "FFTV 1.1.0" -srcfolder dmg -format UDZO dist/FFTV-1.1.0-macOS-arm64.dmg
-hdiutil verify dist/FFTV-1.1.0-macOS-arm64.dmg
+hdiutil create -volname "FFTV 1.1.1" -srcfolder dmg -format UDZO dist/FFTV-1.1.1-macOS-arm64.dmg
+hdiutil verify dist/FFTV-1.1.1-macOS-arm64.dmg

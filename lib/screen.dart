@@ -405,6 +405,11 @@ class _VideoSurfaceState extends State<VideoSurface> {
                         child: Slider(
                             min: 0,
                             max: duration.toDouble(),
+                            secondaryTrackValue:
+                                ((v.position.inMilliseconds + c.bufferedMs) /
+                                        1000)
+                                    .clamp(0.0, duration.toDouble()),
+                            secondaryActiveColor: Colors.white54,
                             value: pos.clamp(0, duration).toDouble(),
                             onChanged: (x) => setState(() => target = x),
                             onChangeEnd: (x) {

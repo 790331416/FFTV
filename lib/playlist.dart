@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'catalog.dart';
+import 'segment_window.dart';
 
 // DISCONTINUITY also marks normal encoder changes. Never remove a group on that signal alone.
 String filterPlaylist(String body, Uri base) {
@@ -99,10 +100,13 @@ class _Group {
   final precisions = <int>{};
 }
 
-// Only registered playlists can be fetched via this loopback listener. Media stays on its original CDN.
+// Local routes only resolve entries registered by this playback session.
 class PlaylistSession {
   HttpServer? server;
   final urls = <String, Uri>{};
+  final _windows = <String, SegmentWindow>{};
+  bool _filter = true;
+  bool Function()? _allowReadAhead;
   final token = List.generate(16,
           (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'))
       .join();
@@ -117,7 +121,10 @@ class PlaylistSession {
     return Uri.parse('http://127.0.0.1:${server!.port}$name');
   }
 
-  Future<Uri> start(Uri url) async {
+  Future<Uri> start(Uri url,
+      {bool filter = true, bool Function()? allowReadAhead}) async {
+    _filter = filter;
+    _allowReadAhead = allowReadAhead;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server!.listen(serve);
     return register(url);
@@ -126,46 +133,89 @@ class PlaylistSession {
   Future<void> serve(HttpRequest req) async {
     final out = req.response;
     try {
-      final source = urls[req.uri.path];
+      final path = req.uri.path;
+      final window = _windows[path.substring(0, path.lastIndexOf('/') + 1)];
+      if (window != null) {
+        await window.serve(req);
+        return;
+      }
+      final source = urls[path];
       if (source == null) {
         out.statusCode = 404;
         return;
       }
       final raw = await fetch(source);
-      final text = filterPlaylist(raw, source);
+      final text = _filter ? filterPlaylist(raw, source) : raw;
       final master = text.contains('#EXT-X-STREAM-INF');
-      String rewrite(String value, {bool playlist = false}) {
+      final allowed = _allowReadAhead;
+      final lines = const LineSplitter().convert(text);
+      final useWindow = allowed != null &&
+          allowed() &&
+          !master &&
+          text.contains('#EXT-X-ENDLIST') &&
+          !text.contains('#EXT-X-BYTERANGE') &&
+          !text.contains('#EXT-X-MAP') &&
+          lines
+              .where((s) => s.isNotEmpty && !s.startsWith('#'))
+              .every(_isTransportStream);
+      final folder = '$path/';
+      final segments = <Uri>[];
+      String rewrite(String value,
+          {bool playlist = false, bool segment = false}) {
         final uri = source.resolve(value);
         if (!webUrl(uri.toString())) return value;
         if (playlist || uri.path.endsWith('.m3u8')) {
           return register(uri).toString();
         }
+        if (useWindow && segment) {
+          segments.add(uri);
+          return 'http://127.0.0.1:${server!.port}$folder${segments.length - 1}.ts';
+        }
         return uri.toString();
       }
 
-      final lines = const LineSplitter().convert(text).map((s) {
+      final rewritten = lines.map((s) {
         if (s.startsWith('#')) {
           return s.replaceAllMapped(
               RegExp(r'URI="([^"]+)"'),
               (m) =>
                   'URI="${rewrite(m[1]!, playlist: s.startsWith("#EXT-X-MEDIA:"))}"');
         }
-        return s.trim().isEmpty ? s : rewrite(s.trim(), playlist: master);
-      });
+        return s.trim().isEmpty
+            ? s
+            : rewrite(s.trim(), playlist: master, segment: true);
+      }).toList();
+      if (useWindow && segments.isNotEmpty) {
+        _windows[folder]?.close();
+        _windows[folder] = SegmentWindow(segments, allowed);
+      }
       out.headers.contentType =
           ContentType.parse('application/vnd.apple.mpegurl');
-      final bytes = utf8.encode('${lines.join("\n")}\n');
+      final bytes = utf8.encode('${rewritten.join("\n")}\n');
       out.contentLength = bytes.length;
       if (req.method != 'HEAD') out.add(bytes);
     } catch (_) {
-      out.statusCode = 502;
+      try {
+        out.statusCode = 502;
+      } on StateError {/* 响应已开始发送 */}
     } finally {
-      await out.close();
+      try {
+        await out.close();
+      } on IOException {/* 播放器已取消请求 */}
     }
+  }
+
+  static bool _isTransportStream(String line) {
+    final uri = Uri.tryParse(line.trim());
+    return uri != null && uri.path.toLowerCase().endsWith('.ts');
   }
 
   void close() {
     server?.close(force: true);
+    for (final window in _windows.values) {
+      window.close();
+    }
+    _windows.clear();
     urls.clear();
   }
 }

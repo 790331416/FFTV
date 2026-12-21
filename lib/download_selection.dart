@@ -80,7 +80,7 @@ class SelectableEpisode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final active = job == queue.active && !queue.paused && !job.paused;
+    final active = queue.isActive(job);
     final statusColor = job.error.isNotEmpty
         ? colors.error
         : active

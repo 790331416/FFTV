@@ -4,9 +4,11 @@ import 'catalog.dart';
 import 'common.dart';
 import 'library.dart';
 import 'offline.dart';
+import 'download_activity.dart';
 import 'download_selection.dart';
 import 'download_actions.dart';
 import 'manage_downloads.dart';
+import 'updates.dart';
 
 Future<void> changeDownloadNetwork(
     BuildContext context, Downloads q, bool wifi) async {
@@ -61,6 +63,7 @@ class Settings extends StatelessWidget {
                               value: lib.wifi,
                               onChanged: (v) =>
                                   changeDownloadNetwork(context, q, v)),
+                          ParallelDownloads(q),
                           SwitchListTile.adaptive(
                               title: const Text('自动连播'),
                               value: lib.autoplay,
@@ -93,9 +96,7 @@ class Settings extends StatelessWidget {
                                   lib.commit();
                                 }),
                           const Divider(),
-                          const ListTile(
-                              title: Text('FFTV Mobile'),
-                              subtitle: Text('1.1.0  ·  数据保存在本机')),
+                          UpdateSettings(lib),
                         ])))));
   }
 }
@@ -180,14 +181,22 @@ class DownloadList extends StatelessWidget {
 
   String groupStatus(List<Job> jobs) {
     final completed = jobs.where((j) => j.done).length;
-    final failed = jobs.where((j) => j.error.isNotEmpty).length;
+    final failed =
+        jobs.where((j) => j.error.isNotEmpty && !q.retrying(j)).length;
+    final retry = jobs.where(q.retrying).length;
+    final downloading = jobs.where(q.isActive).toList();
     if (completed == jobs.length) return '全部完成  ·  共 $completed 集';
     final pending = jobs.where((j) => !j.done && j.error.isEmpty);
     return [
       '已完成 $completed / ${jobs.length} 集',
       if (failed > 0) '失败 $failed',
-      if (pending.isNotEmpty)
-        q.status(pending.contains(q.active) ? q.active! : pending.first),
+      if (retry > 0) '等重试 $retry',
+      if (downloading.length > 1)
+        '${downloading.length} 集下载中'
+      else if (downloading.isNotEmpty)
+        q.status(downloading.first)
+      else if (pending.isNotEmpty)
+        q.status(pending.first),
     ].join('  ·  ');
   }
 
@@ -225,6 +234,7 @@ class DownloadList extends StatelessWidget {
                           value: q.lib.wifi,
                           onChanged: (v) =>
                               changeDownloadNetwork(context, q, v)),
+                      ParallelDownloads(q),
                       if (groups.isNotEmpty)
                         Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -234,16 +244,10 @@ class DownloadList extends StatelessWidget {
                       if (groups.isEmpty)
                         const Blank('在播放页选择「缓存选集」即可下载',
                             icon: Icons.download_for_offline_outlined),
-                      if (q.active case final j?)
-                        ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                                '${q.film(j).title} · ${episodeName(q.film(j), j.line, j.index)}'),
-                            subtitle:
-                                LinearProgressIndicator(value: j.progress),
-                            trailing: Text(q.status(j), style: small),
-                            onTap: () =>
-                                push(context, DownloadGroup(q, j.film))),
+                      if (q.running.isNotEmpty)
+                        DownloadActivity(q,
+                            onOpen: (key) =>
+                                push(context, DownloadGroup(q, key))),
                       for (final g in groups.values) downloadCard(context, g)
                     ]))));
       });
@@ -472,7 +476,7 @@ class _DownloadGroupState extends State<DownloadGroup> {
     final q = widget.q;
     final colors = Theme.of(context).colorScheme;
     final name = episodeName(film, j.line, j.index);
-    final active = q.active == j && !j.paused && !q.paused;
+    final active = q.isActive(j);
     return ListTile(
         dense: true,
         shape:

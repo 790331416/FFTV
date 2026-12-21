@@ -8,6 +8,7 @@ import 'collection.dart';
 import 'common.dart';
 import 'notice.dart';
 import 'migration.dart';
+import 'updates.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +70,9 @@ class _ShellState extends State<Shell> {
       if (mounted) message(context, text);
     });
     notice.start();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkUpdate(context, widget.q.lib, automatic: true);
+    });
   }
 
   @override
