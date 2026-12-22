@@ -90,8 +90,19 @@ Future<List<Renderer>> discover() async {
   return (await Future.wait(found.values)).whereType<Renderer>().toList();
 }
 
-Future<void> castSheet(
-    BuildContext context, Uri url, String title, NativePlayer player) async {
+// 缓存只用于本机。选中电视后才解析同一集的在线地址，避免向电视发送本机文件路径。
+Future<Uri> castStream(Episode episode, Uri? online) async {
+  final url = online ?? await mediaUrl(episode.url);
+  if (!webUrl(url.toString()) ||
+      url.host == 'localhost' ||
+      InternetAddress.tryParse(url.host)?.isLoopback == true) {
+    throw StateError('这集暂无可投屏的在线地址');
+  }
+  return url;
+}
+
+Future<void> castSheet(BuildContext context, NativePlayer player, String title,
+    Episode episode, Uri? online) async {
   var search = discover();
   Renderer? connected;
   bool busy = false;
@@ -109,7 +120,9 @@ Future<void> castSheet(
               try {
                 await action();
               } catch (e) {
-                failure = errorLabel(e);
+                failure = online == null && connected == null
+                    ? '投屏失败，手机可继续播放缓存。${errorLabel(e)}'
+                    : errorLabel(e);
               } finally {
                 if (ctx.mounted) refresh(() => busy = false);
               }
@@ -122,6 +135,8 @@ Future<void> castSheet(
                     children: [
                   Text(connected?.name ?? '选择投屏设备', style: heading),
                   Text(title, style: small),
+                  if (online == null)
+                    const Text('电视将在线播放本集，手机保留本地缓存。', style: small),
                   if (busy) const LinearProgressIndicator(),
                   if (failure.isNotEmpty)
                     Text(failure, style: const TextStyle(color: Colors.orange)),
@@ -146,6 +161,11 @@ Future<void> castSheet(
                                   leading: const Icon(Icons.tv),
                                   title: Text(tv.name),
                                   onTap: () => act(() async {
+                                        final url =
+                                            await castStream(episode, online);
+                                        if (!ctx.mounted || player.closed) {
+                                          return;
+                                        }
                                         await tv.command('SetAVTransportURI', {
                                           'CurrentURI': url.toString(),
                                           'CurrentURIMetaData': ''
@@ -153,7 +173,9 @@ Future<void> castSheet(
                                         await tv
                                             .command('Play', {'Speed': '1'});
                                         connected = tv;
-                                        await player.pause();
+                                        if (!player.closed) {
+                                          await player.pause();
+                                        }
                                       }))
                           ]);
                         })

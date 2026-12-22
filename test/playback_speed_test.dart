@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:fftv/catalog.dart';
+import 'package:fftv/cast.dart';
 import 'package:fftv/library.dart';
 import 'package:fftv/offline.dart';
 import 'package:fftv/playlist.dart';
@@ -48,6 +49,27 @@ void main() {
     load.reset();
     expect(load.segments, 3);
     q.dispose();
+  });
+
+  test(
+      'cached cast uses the selected remote episode and never sends local media',
+      () async {
+    final series = Film('test', {
+      'vod_play_url':
+          r'01$https://media.example/1.m3u8#02$https://media.example/2.m3u8?ts=42'
+    });
+    final episode = series.lines.single[1];
+    expect((await castStream(episode, null)).toString(),
+        'https://media.example/2.m3u8?ts=42');
+    final resolved = Uri.parse('https://cdn.example/2.mp4');
+    expect(await castStream(episode, resolved), resolved);
+    for (final local in [
+      'http://127.0.0.1:8080/2.m3u8',
+      'file:///cache/2.mp4'
+    ]) {
+      await expectLater(
+          castStream(Episode('02', local), null), throwsStateError);
+    }
   });
 
   late HttpServer origin;

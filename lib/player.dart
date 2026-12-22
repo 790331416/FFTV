@@ -473,9 +473,10 @@ class _WatchState extends State<Watch> with WidgetsBindingObserver {
         retry: retry,
         toggleFull: full,
         options: options,
-        cast: online == null
+        cast: controller == null || !hasCurrent
             ? null
-            : () => castSheet(context, online!, label, controller!),
+            : () =>
+                castSheet(context, controller!, label, episodes[index], online),
         previous: index > 0 ? () => open(line, index - 1) : null,
         next: index + 1 < episodes.length ? () => open(line, index + 1) : null);
     return PopScope(
